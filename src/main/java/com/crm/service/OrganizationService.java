@@ -1,0 +1,23 @@
+package com.crm.service;
+
+import com.crm.dto.OrganizationRequest;
+import com.crm.dto.OrganizationResponse;
+
+import java.util.List;
+
+import org.springframework.data.domain.Page;
+
+public interface OrganizationService {
+
+    OrganizationResponse create(OrganizationRequest request);
+
+    OrganizationResponse update(Long id, OrganizationRequest request);
+
+    OrganizationResponse getById(Long id);
+
+    List<OrganizationResponse> getAll();
+
+    void delete(Long id);
+
+    Page<OrganizationResponse> getOrganizations(int page, int size, String search);
+}

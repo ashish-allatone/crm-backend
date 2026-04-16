@@ -1,0 +1,347 @@
+package com.crm.service;
+
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+
+import com.crm.dto.PatientRequest;
+import com.crm.dto.PatientResponse;
+import com.crm.dto.PatientTestRequest;
+import com.crm.dto.PatientTestResponse;
+import com.crm.entity.Appointment;
+import com.crm.entity.Insurance;
+import com.crm.entity.Organization;
+import com.crm.entity.Patient;
+import com.crm.entity.PatientTest;
+import com.crm.entity.Test;
+import com.crm.exception.ResourceNotFoundException;
+import com.crm.repository.InsuranceRepository;
+import com.crm.repository.OrganizationRepository;
+import com.crm.repository.PatientRepository;
+import com.crm.repository.TestRepository;
+import com.crm.util.InsuranceMapper;
+import com.crm.util.PatientMapper;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class PatientServiceImpl implements PatientService {
+
+	private final PatientRepository patientRepo;
+	private final TestRepository testRepo;
+	private final OrganizationRepository orgRepo;
+	private final InsuranceRepository insRepo;
+
+	@Override
+	public PatientResponse create(PatientRequest request) {
+
+		Organization org = getOrganization(request.getOrganizationId());
+		Insurance ins = getInsurance(request.getInsuranceId());
+
+		Patient patient = PatientMapper.toEntity(request, org, ins);
+
+		List<PatientTest> testList = mapTests(request.getTests(), patient);
+
+		patient.setTests(testList);
+
+		Patient saved = patientRepo.save(patient);
+
+		return mapResponse(saved);
+	}
+
+	@Override
+	public PatientResponse update(Long id, PatientRequest request) {
+
+	    Patient existing = patientRepo.findById(id)
+	            .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
+
+	    Organization org = getOrganization(request.getOrganizationId());
+	    Insurance ins = getInsurance(request.getInsuranceId());
+
+	    // ✅ ALL FIELDS UPDATE
+	    existing.setTitle(request.getTitle());
+	    existing.setPatientName(request.getPatientName());
+	    existing.setGender(request.getGender());
+
+	    existing.setMobileCountryCode(request.getMobileCountryCode());
+	    existing.setMobileNumber(request.getMobileNumber());
+
+	    existing.setEmail(request.getEmail());
+
+	    // ✅ DOB FIX
+	    if (request.getDob() != null && !request.getDob().isEmpty()) {
+	        existing.setDob(LocalDate.parse(request.getDob()));
+	    }
+
+	    // ✅ AGE FIX
+	    existing.setAge(request.getAge());
+	    existing.setAgeType(request.getAgeType());
+
+	    existing.setAddress(request.getAddress());
+
+	    existing.setCountry(request.getCountry());
+	    existing.setState(request.getState());
+	    existing.setCity(request.getCity());
+
+	    existing.setNationalIdNumber(request.getNationalIdNumber());
+	    existing.setPassportNumber(request.getPassportNumber());
+
+	    // ✅ CURRENCY FIX (IMPORTANT)
+	    existing.setCurrency(request.getCurrency());
+
+	    existing.setProposalId(request.getProposalId());
+
+	    existing.setOrganization(org);
+	    existing.setInsurance(ins);
+
+	    // 🔥 Replace tests
+	    existing.getTests().clear();
+	    existing.getTests().addAll(mapTests(request.getTests(), existing));
+
+	    Patient updated = patientRepo.save(existing);
+
+	    return mapResponse(updated);
+	}
+
+	@Override
+	public PatientResponse getById(Long id) {
+		Patient patient = patientRepo.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
+
+		return mapResponse(patient);
+	}
+
+	@Override
+	public List<PatientResponse> getAll() {
+		return patientRepo.findAll().stream().map(this::mapResponse).toList();
+	}
+
+	@Override
+	public void delete(Long id) {
+		if (!patientRepo.existsById(id)) {
+			throw new ResourceNotFoundException("Patient not found");
+		}
+		patientRepo.deleteById(id);
+	}
+
+	// ================= HELPER METHODS =================
+
+	private Organization getOrganization(Long id) {
+		if (id == null)
+			return null;
+		return orgRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Organization not found"));
+	}
+
+	private Insurance getInsurance(Long id) {
+		if (id == null)
+			return null;
+		return insRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Insurance not found"));
+	}
+
+	private List<PatientTest> mapTests(List<PatientTestRequest> tests, Patient patient) {
+
+		if (tests == null)
+			return List.of();
+
+		return tests.stream().map(t -> {
+
+			Test test = testRepo.findById(t.getTestId())
+					.orElseThrow(() -> new ResourceNotFoundException("Test not found"));
+
+			PatientTest pt = new PatientTest();
+			pt.setTest(test);
+			pt.setTestType(t.getTestType());
+			pt.setSampleType(t.getSampleType());
+			pt.setPatient(patient);
+
+			return pt;
+
+		}).toList();
+	}
+
+//	private PatientResponse mapResponse(Patient p) {
+//		
+//		String registered = p.getCreatedAt() != null 
+//		        ? p.getCreatedAt().toString() 
+//		        : null;
+//
+//		String tat = null;
+//
+//		if (p.getCreatedAt() != null && latest != null && latest.getVisitDate() != null) {
+//
+//		    LocalDateTime reg = p.getCreatedAt();
+//		    LocalDateTime app = latest.getVisitDate().atStartOfDay(); // date → datetime
+//
+//		    Duration duration = Duration.between(reg, app);
+//
+//		    long hours = duration.toHours();
+//		    long days = hours / 24;
+//		    long remainingHours = hours % 24;
+//
+//		    if (hours < 24) {
+//		        tat = hours + " hrs";
+//		    } else {
+//		        tat = days + " days " + remainingHours + " hrs";
+//		    }
+//		}
+//		
+//		Appointment latest = (p.getAppointments() != null && !p.getAppointments().isEmpty())
+//		        ? p.getAppointments().stream().reduce((first, second) -> second).orElse(null)
+//		        : null;
+//
+//		String appointmentDate = latest != null ? latest.getVisitDate().toString() : null;
+//
+//	    String serviceProviderName = latest != null && latest.getServiceProvider() != null
+//	            ? latest.getServiceProvider().getName()
+//	            : null;
+//
+//		return PatientResponse.builder().id(p.getId())
+//
+//				.title(p.getTitle()).patientName(p.getPatientName()).gender(p.getGender())
+//
+//				.mobileCountryCode(p.getMobileCountryCode()).mobileNumber(p.getMobileNumber())
+//
+//				.email(p.getEmail())
+//
+//				.dob(p.getDob() != null ? p.getDob().toString() : null).age(p.getAge()).ageType(p.getAgeType())
+//
+//				.address(p.getAddress())
+//
+//				.country(p.getCountry()).state(p.getState()).city(p.getCity())
+//
+//				.nationalIdNumber(p.getNationalIdNumber()).passportNumber(p.getPassportNumber())
+//
+//				.currency(p.getCurrency()).proposalId(p.getProposalId())
+//
+//				.organizationId(p.getOrganization() != null ? p.getOrganization().getId() : null)
+//				.organizationName(p.getOrganization() != null ? p.getOrganization().getOrganizationName() : null)
+//
+//				.insuranceId(p.getInsurance() != null ? p.getInsurance().getId() : null)
+//				.insuranceName(p.getInsurance() != null ? p.getInsurance().getInsuranceName() : null)
+//
+//				.tests(p.getTests().stream()
+//						.map(t -> PatientTestResponse.builder().testId(t.getTest().getId())
+//								.testName(t.getTest().getTestName()).testType(t.getTestType())
+//								.sampleType(t.getSampleType()).build())
+//						.toList())
+//				.appointmentDate(appointmentDate)
+//				.serviceProviderName(serviceProviderName)
+//				.registered(registered)
+//				.tat(tat)
+//
+//				.build();
+//	}
+	private PatientResponse mapResponse(Patient p) {
+
+	    // ✅ FIRST DEFINE latest
+	    Appointment latest = (p.getAppointments() != null && !p.getAppointments().isEmpty())
+	            ? p.getAppointments().stream().reduce((first, second) -> second).orElse(null)
+	            : null;
+
+	    // ✅ REGISTERED
+	    String registered = p.getCreatedAt() != null 
+	            ? p.getCreatedAt().toString() 
+	            : null;
+
+	    // ✅ TAT
+	    String tat = null;
+
+	    if (p.getCreatedAt() != null && latest != null && latest.getVisitDate() != null) {
+
+	        LocalDateTime reg = p.getCreatedAt();
+	        LocalDateTime app = latest.getVisitDate().atStartOfDay();
+
+	        Duration duration = Duration.between(reg, app);
+
+	        long hours = duration.toHours();
+	        long days = hours / 24;
+	        long remainingHours = hours % 24;
+
+	        if (hours < 24) {
+	            tat = hours + " hrs";
+	        } else {
+	            tat = days + " days " + remainingHours + " hrs";
+	        }
+	    }
+
+	    // ✅ OTHER FIELDS
+	    String appointmentDate = latest != null ? latest.getVisitDate().toString() : null;
+
+	    String serviceProviderName = (latest != null && latest.getServiceProvider() != null)
+	            ? latest.getServiceProvider().getName()
+	            : null;
+
+	    return PatientResponse.builder()
+	            .id(p.getId())
+	            .title(p.getTitle())
+	            .patientName(p.getPatientName())
+	            .gender(p.getGender())
+
+	            .mobileCountryCode(p.getMobileCountryCode())
+	            .mobileNumber(p.getMobileNumber())
+
+	            .email(p.getEmail())
+
+	            .dob(p.getDob() != null ? p.getDob().toString() : null)
+	            .age(p.getAge())
+	            .ageType(p.getAgeType())
+
+	            .address(p.getAddress())
+
+	            .country(p.getCountry())
+	            .state(p.getState())
+	            .city(p.getCity())
+
+	            .nationalIdNumber(p.getNationalIdNumber())
+	            .passportNumber(p.getPassportNumber())
+
+	            .currency(p.getCurrency())
+	            .proposalId(p.getProposalId())
+
+	            .organizationId(p.getOrganization() != null ? p.getOrganization().getId() : null)
+	            .organizationName(p.getOrganization() != null ? p.getOrganization().getOrganizationName() : null)
+
+	            .insuranceId(p.getInsurance() != null ? p.getInsurance().getId() : null)
+	            .insuranceName(p.getInsurance() != null ? p.getInsurance().getInsuranceName() : null)
+
+	            .tests(p.getTests().stream()
+	                    .map(t -> PatientTestResponse.builder()
+	                            .testId(t.getTest().getId())
+	                            .testName(t.getTest().getTestName())
+	                            .testType(t.getTestType())
+	                            .sampleType(t.getSampleType())
+	                            .build())
+	                    .toList())
+
+	            .appointmentDate(appointmentDate)
+	            .serviceProviderName(serviceProviderName)
+	            .registered(registered)
+	            .tat(tat)
+
+	            .build();
+	}
+	
+	@Override
+    public Page<PatientResponse> getPatients(int page, int size, String search) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        Page<Patient> patientPage;
+
+        if (search == null || search.isEmpty()) {
+        	patientPage = patientRepo.findAll(pageable);
+        } else {
+        	patientPage = patientRepo.searchPatients(search, pageable);
+        }
+
+        return patientPage.map(this::mapResponse);
+    }
+}

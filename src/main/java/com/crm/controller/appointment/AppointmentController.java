@@ -1,0 +1,90 @@
+package com.crm.controller.appointment;
+
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.crm.dto.ApiResponse;
+import com.crm.dto.AppointmentListResponse;
+import com.crm.dto.AppointmentRequest;
+import com.crm.dto.AppointmentResponse;
+import com.crm.service.AppointmentService;
+
+import lombok.RequiredArgsConstructor;
+
+@RestController
+@RequestMapping("/api/appointments")
+@RequiredArgsConstructor
+public class AppointmentController {
+
+	private final AppointmentService service;
+
+	// ✅ CREATE
+	@PostMapping
+	@PreAuthorize("@permissionService.hasPermission(authentication, 'Appointment', 'ADD')")
+	public ResponseEntity<ApiResponse<AppointmentResponse>> create(@RequestBody AppointmentRequest request) {
+
+		return ResponseEntity.ok(ApiResponse.<AppointmentResponse>builder().success(true)
+				.message("Appointment created successfully").data(service.create(request)).build());
+	}
+
+	// ✅ TODAY
+	@GetMapping("/today")
+	@PreAuthorize("@permissionService.hasPermission(authentication, 'Appointment', 'VIEW')")
+	public ResponseEntity<ApiResponse<List<AppointmentListResponse>>> today() {
+		return ResponseEntity.ok(ApiResponse.<List<AppointmentListResponse>>builder().success(true)
+				.message("Today's appointments").data(service.getTodayAppointments()).build());
+	}
+
+	// ✅ UPCOMING
+	@GetMapping("/upcoming")
+	@PreAuthorize("@permissionService.hasPermission(authentication, 'Appointment', 'VIEW')")
+	public ResponseEntity<ApiResponse<List<AppointmentListResponse>>> upcoming() {
+		return ResponseEntity.ok(ApiResponse.<List<AppointmentListResponse>>builder().success(true)
+				.message("Upcoming appointments").data(service.getUpcomingAppointments()).build());
+	}
+
+	@PutMapping("/{id}")
+	@PreAuthorize("@permissionService.hasPermission(authentication, 'Appointment', 'EDIT')")
+	public ResponseEntity<ApiResponse<AppointmentResponse>> update(
+	        @PathVariable Long id,
+	        @RequestBody AppointmentRequest request) {
+
+	    return ResponseEntity.ok(ApiResponse.<AppointmentResponse>builder()
+	            .success(true)
+	            .message("Appointment updated successfully")
+	            .data(service.update(id, request))
+	            .build());
+	}
+	@GetMapping
+	@PreAuthorize("@permissionService.hasPermission(authentication, 'Appointment', 'VIEW')")
+	public ResponseEntity<?> getAppointments(
+	        @RequestParam(defaultValue = "0") int page,
+	        @RequestParam(defaultValue = "10") int size,
+	        @RequestParam(defaultValue = "") String search,
+	        @RequestParam(required = false) String type, // TODAY / UPCOMING
+	        @RequestParam(required = false) Long organizationId
+	) {
+	    return ResponseEntity.ok(service.getAppointments(page, size, search, type,organizationId));
+	}
+	
+	@GetMapping("/{id}")
+	@PreAuthorize("@permissionService.hasPermission(authentication, 'Appointment', 'VIEW')")
+	public ResponseEntity<ApiResponse<AppointmentResponse>> getById(@PathVariable Long id) {
+
+	    return ResponseEntity.ok(ApiResponse.<AppointmentResponse>builder()
+	            .success(true)
+	            .message("Appointment fetched")
+	            .data(service.getById(id))
+	            .build());
+	}
+}

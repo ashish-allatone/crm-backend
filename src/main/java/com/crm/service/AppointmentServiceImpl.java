@@ -1,0 +1,186 @@
+package com.crm.service;
+
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+
+import com.crm.dto.AppointmentListResponse;
+import com.crm.dto.AppointmentRequest;
+import com.crm.dto.AppointmentResponse;
+import com.crm.entity.Appointment;
+import com.crm.entity.Organization;
+import com.crm.entity.PackagePrice;
+import com.crm.entity.Patient;
+import com.crm.entity.ServiceProvider;
+import com.crm.exception.ResourceNotFoundException;
+import com.crm.repository.AppointmentRepository;
+import com.crm.repository.OrganizationRepository;
+import com.crm.repository.PackagePriceRepository;
+import com.crm.repository.PatientRepository;
+import com.crm.repository.ServiceProviderRepository;
+import com.crm.util.AppointmentMapper;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+public class AppointmentServiceImpl implements AppointmentService {
+
+    private final AppointmentRepository repo;
+    private final PatientRepository patientRepo;
+    private final PackagePriceRepository packagePriceRepo;
+    private final OrganizationRepository orgRepo;
+    private final ServiceProviderRepository spRepo;
+    
+    
+    
+    // ✅ CREATE APPOINTMENT
+    @Override
+    public AppointmentResponse create(AppointmentRequest req) {
+
+        Patient patient = patientRepo.findById(req.getPatientId())
+                .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
+
+        Organization org = orgRepo.findById(req.getOrganizationId())
+                .orElseThrow(() -> new ResourceNotFoundException("Organization not found"));
+
+        ServiceProvider sp = null;
+        if (req.getServiceProviderId() != null) {
+            sp = spRepo.findById(req.getServiceProviderId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Service Provider not found"));
+        }
+
+        Appointment a = new Appointment();
+        a.setPatient(patient);
+        a.setOrganization(org);
+        a.setServiceProvider(sp);
+
+        a.setVisitDate(LocalDate.parse(req.getVisitDate()));
+        a.setVisitTime(req.getVisitTime() != null ? LocalTime.parse(req.getVisitTime()) : null);
+
+        a.setStatus("BOOKED");
+
+        Appointment saved = repo.save(a);
+
+        return AppointmentMapper.toResponse(saved);
+    }
+
+    // ✅ TODAY
+    @Override
+    public List<AppointmentListResponse> getTodayAppointments() {
+        return repo.findTodayAppointments(LocalDate.now())
+                .stream()
+                .map(AppointmentMapper::toListResponse)
+                .toList();
+    }
+
+    // ✅ UPCOMING
+    @Override
+    public List<AppointmentListResponse> getUpcomingAppointments() {
+        return repo.findUpcomingAppointments(LocalDate.now())
+                .stream()
+                .map(AppointmentMapper::toListResponse)
+                .toList();
+    }
+
+    @Override
+    public AppointmentResponse update(Long id, AppointmentRequest req) {
+
+        Appointment existing = repo.findById(id)
+                .orElseThrow(() -> new RuntimeException("Appointment not found"));
+
+        Patient patient = patientRepo.findById(req.getPatientId())
+                .orElseThrow(() -> new RuntimeException("Patient not found"));
+
+        Organization org = orgRepo.findById(req.getOrganizationId())
+                .orElseThrow(() -> new RuntimeException("Organization not found"));
+
+        ServiceProvider sp = null;
+        if (req.getServiceProviderId() != null) {
+            sp = spRepo.findById(req.getServiceProviderId())
+                    .orElseThrow(() -> new RuntimeException("Service Provider not found"));
+        }
+
+        // ================= UPDATE DB =================
+
+        existing.setPatient(patient);
+        existing.setOrganization(org);
+        existing.setServiceProvider(sp);
+
+        existing.setVisitDate(LocalDate.parse(req.getVisitDate()));
+        existing.setVisitTime(LocalTime.parse(req.getVisitTime()));
+        
+        Appointment updated = repo.save(existing);
+
+        return AppointmentMapper.toResponse(updated);
+    }
+    @Override
+    public Page<AppointmentListResponse> getAppointments(int page, int size, String search, String type,Long organizationId) {
+
+        Pageable pageable = PageRequest.of(page, size);
+        LocalDate today = LocalDate.now();
+
+        Page<Appointment> appointmentPage;
+
+        if ("TODAY".equalsIgnoreCase(type)) {
+            appointmentPage = repo.findTodayAppointmentsPage(today, pageable);
+        } 
+        else if ("UPCOMING".equalsIgnoreCase(type)) {
+            appointmentPage = repo.findUpcomingAppointmentsPage(today, pageable);
+        } 
+        else {
+            if (organizationId != null) {
+                appointmentPage = repo.findByOrganizationId(organizationId, pageable);
+            } else {
+                appointmentPage = repo.findAll(pageable);
+            }
+        }
+
+//        return appointmentPage.map(AppointmentMapper::toListResponse);
+        return appointmentPage.map(a -> {
+
+            AppointmentListResponse res = AppointmentMapper.toListResponse(a);
+
+            // 🔥 FETCH PACKAGE PRICE
+            List<PackagePrice> prices = packagePriceRepo.findByPatientId(a.getPatient().getId());
+
+//            double total = prices.stream()
+//                    .mapToDouble(p -> p.getPrice() != null ? p.getPrice() : 0)
+//                    .sum();
+            double total = prices.stream()
+                    .mapToDouble(p -> {
+                        double price = p.getPrice() != null ? p.getPrice() : 0;
+                        double rate = p.getCurrency() != null
+                                ? p.getCurrency().getRateToInr()
+                                : 1;
+
+                        return price * rate; // 🔥 INR conversion
+                    })
+                    .sum();
+
+            res.setPackageAmount(total);
+
+            return res;
+        });
+    }
+    
+    @Override
+    public AppointmentResponse getById(Long id) {
+
+        System.out.println("🔥 CALLING findByIdWithTests");
+
+        Appointment a = repo.findByIdWithTests(id)
+                .orElseThrow(() -> new RuntimeException("Appointment not found"));
+
+        System.out.println("🔥 Tests size: " + 
+            (a.getPatient().getTests() != null ? a.getPatient().getTests().size() : "NULL"));
+
+        return AppointmentMapper.toResponse(a);
+    }
+    
+}
