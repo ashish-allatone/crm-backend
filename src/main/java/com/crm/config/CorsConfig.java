@@ -13,6 +13,7 @@ public class CorsConfig {
         CorsConfiguration config = new CorsConfiguration();
 
         config.addAllowedOrigin("http://localhost:3000"); // frontend
+        config.addAllowedOrigin("https://uatdms.healncare.in"); // 🔥 ADD THIS
         config.addAllowedHeader("*");
         config.addAllowedMethod("*");
 

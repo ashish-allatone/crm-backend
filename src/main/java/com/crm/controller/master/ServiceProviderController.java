@@ -22,7 +22,7 @@ import com.crm.service.ServiceProviderService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/service-providers")
+@RequestMapping("/crm/service-providers")
 @RequiredArgsConstructor
 public class ServiceProviderController {
 

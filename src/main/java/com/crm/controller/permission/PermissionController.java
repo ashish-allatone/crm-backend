@@ -20,7 +20,7 @@ import com.crm.service.PermissionService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/permissions")
+@RequestMapping("/crm/permissions")
 @RequiredArgsConstructor
 public class PermissionController {
 

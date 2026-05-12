@@ -18,7 +18,7 @@ import com.crm.service.PackagePriceService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/package-prices")
+@RequestMapping("/crm/package-prices")
 @RequiredArgsConstructor
 public class PackagePriceController {
 
@@ -50,7 +50,7 @@ public class PackagePriceController {
 }
 
 //@RestController
-//@RequestMapping("/api/package-prices")
+//@RequestMapping("/crm/package-prices")
 //@RequiredArgsConstructor
 //public class PackagePriceController {
 //

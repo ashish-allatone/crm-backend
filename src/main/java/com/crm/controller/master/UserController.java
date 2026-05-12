@@ -29,7 +29,7 @@ import com.crm.service.UserService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/users")
+@RequestMapping("/crm/users")
 @RequiredArgsConstructor
 @CrossOrigin(origins = "http://localhost:3000")
 public class UserController {
@@ -235,7 +235,7 @@ public class UserController {
 }
 
 //@RestController
-//@RequestMapping("/api/users")
+//@RequestMapping("/crm/users")
 //@RequiredArgsConstructor
 //@CrossOrigin(origins = "http://localhost:3000") // React
 //public class UserController {

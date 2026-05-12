@@ -13,7 +13,7 @@ import com.crm.service.DashboardService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/dashboard")
+@RequestMapping("/crm/dashboard")
 @RequiredArgsConstructor
 public class DashboardController {
 

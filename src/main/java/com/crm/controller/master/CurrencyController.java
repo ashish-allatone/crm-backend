@@ -22,7 +22,7 @@ import com.crm.service.CurrencyService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/currencies")
+@RequestMapping("/crm/currencies")
 @RequiredArgsConstructor
 public class CurrencyController {
 

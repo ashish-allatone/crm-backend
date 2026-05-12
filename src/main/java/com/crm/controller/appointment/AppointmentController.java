@@ -22,7 +22,7 @@ import com.crm.service.AppointmentService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/appointments")
+@RequestMapping("/crm/appointments")
 @RequiredArgsConstructor
 public class AppointmentController {
 

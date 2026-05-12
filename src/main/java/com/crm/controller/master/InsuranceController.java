@@ -24,7 +24,7 @@ import com.crm.service.InsuranceService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/insurances")
+@RequestMapping("/crm/insurances")
 @RequiredArgsConstructor
 public class InsuranceController {
 

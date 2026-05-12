@@ -22,7 +22,7 @@ import com.crm.service.OrganizationService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/organizations")
+@RequestMapping("/crm/organizations")
 @RequiredArgsConstructor
 public class OrganizationController {
 
