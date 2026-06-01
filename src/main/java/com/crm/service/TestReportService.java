@@ -1,5 +1,6 @@
 package com.crm.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -60,7 +61,80 @@ public class TestReportService {
             report.setUploadedBy(uploadedBy);  // ✅ save MyLabs team
             report.setUploadedAt(LocalDateTime.now());
 
-            return mapItem(repo.save(report));
+//            return mapItem(repo.save(report));
+            TestReport savedReport = repo.save(report);
+
+//            appointment.setTpaStatus(
+//                "REPORT_UPLOADED"
+//            );
+//            
+//            appointment.setHiStatus("UNDER_REVIEW");
+//
+//            appointment.setReportUploadDate(
+//                LocalDate.now()
+//            );
+//
+//            appointmentRepo.save(appointment);
+         // ✅ REPORT UPLOADED
+            appointment.setTpaStatus(
+                "REPORT_UPLOADED"
+            );
+
+            appointment.setReportUploadDate(
+                LocalDate.now()
+            );
+
+            // ✅ QC APPROVED AT UPLOAD TIME
+            if ("APPROVED".equalsIgnoreCase(qcStatus)) {
+
+                appointment.setTpaStatus(
+                    "COMPLETED"
+                );
+
+                appointment.setHiStatus(
+                    "ACCEPTED"
+                );
+
+                appointment.setMedicalCompleteDate(
+                    LocalDate.now()
+                );
+            }
+
+            // ✅ QC RECHECK
+            else if ("RECHECK".equalsIgnoreCase(qcStatus)) {
+
+                appointment.setTpaStatus(
+                    "QC_RECHECK"
+                );
+
+                appointment.setHiStatus(
+                    "PENDING"
+                );
+            }
+
+            // ✅ QC REJECTED
+            else if ("REJECTED".equalsIgnoreCase(qcStatus)) {
+
+                appointment.setTpaStatus(
+                    "QC_REJECTED"
+                );
+
+                appointment.setHiStatus(
+                    "REJECTED"
+                );
+            }
+
+            // ✅ DEFAULT
+            else {
+
+                appointment.setHiStatus(
+                    "UNDER_REVIEW"
+                );
+            }
+
+            appointmentRepo.save(appointment);
+
+            return mapItem(savedReport);
 
         } catch (Exception e) {
             throw new RuntimeException("File upload failed");
@@ -79,12 +153,98 @@ public class TestReportService {
     }
 
     // ✅ UPDATE QC
+//    public void updateQc(Long reportId, String status) {
+//
+//        TestReport report = repo.findById(reportId)
+//                .orElseThrow(() -> new RuntimeException("Report not found"));
+//
+//        report.setQcStatus(status);
+//
+//        Appointment appointment =
+//                report.getAppointment();
+//
+//        // ✅ APPROVED
+//        if ("APPROVED".equalsIgnoreCase(status)) {
+//
+//            appointment.setTpaStatus(
+//                    "COMPLETED"
+//            );
+//
+//            appointment.setHiStatus(
+//                    "ACCEPTED"
+//            );
+//
+//            appointment.setMedicalCompleteDate(
+//                    LocalDate.now()
+//            );
+//        }
+//
+//        // ❌ REJECTED
+//        else if ("REJECTED".equalsIgnoreCase(status)) {
+//
+//            appointment.setTpaStatus(
+//                    "REPORT_REJECTED"
+//            );
+//            
+//            appointment.setMedicalCompleteDate(null);
+//
+//            appointment.setHiStatus(
+//                    "REJECTED"
+//            );
+//        }
+//
+//        appointmentRepo.save(appointment);
+//
+//        repo.save(report);
+//    }
+    
     public void updateQc(Long reportId, String status) {
 
         TestReport report = repo.findById(reportId)
                 .orElseThrow(() -> new RuntimeException("Report not found"));
 
         report.setQcStatus(status);
+
+        Appointment appointment = report.getAppointment();
+
+        // ✅ APPROVED
+        if ("APPROVED".equalsIgnoreCase(status)) {
+
+            appointment.setTpaStatus("COMPLETED");
+
+            appointment.setHiStatus("ACCEPTED");
+
+            appointment.setMedicalCompleteDate(
+                    LocalDate.now()
+            );
+        }
+
+        // ✅ RECHECK
+        else if ("RECHECK".equalsIgnoreCase(status)) {
+
+            appointment.setTpaStatus("QC_RECHECK");
+
+            appointment.setHiStatus("PENDING");
+        }
+
+        // ✅ REJECTED
+        else if ("REJECTED".equalsIgnoreCase(status)) {
+
+            appointment.setTpaStatus("QC_REJECTED");
+
+            appointment.setHiStatus("REJECTED");
+        }
+
+        // ✅ PENDING
+        else {
+
+            appointment.setTpaStatus("REPORT_UPLOADED");
+
+            appointment.setHiStatus("PENDING");
+        }
+
+        appointmentRepo.save(appointment);
+
         repo.save(report);
     }
 

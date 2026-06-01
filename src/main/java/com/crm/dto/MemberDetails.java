@@ -1,16 +1,42 @@
 package com.crm.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import lombok.Data;
 
 @Data
 public class MemberDetails {
-    private String Name;
-    private String DOB;
-    private String Gender;
-    private String Mobile;
-    private String CountryCode;
-    private String Address;
-    private String City;
-    private String State;
-    private String Pincode;
+
+    @JsonProperty("Name")
+    private String name;
+
+    @JsonProperty("DOB")
+    private String dob;
+
+    @JsonProperty("Gender")
+    private String gender;
+
+    @JsonProperty("Mobile")
+    private String mobile;
+
+    @JsonProperty("CountryCode")
+    private String countryCode;
+
+    @JsonProperty("Country")
+    private String country;
+
+    @JsonProperty("Email")
+    private String email;
+
+    @JsonProperty("Address")
+    private String address;
+
+    @JsonProperty("City")
+    private String city;
+
+    @JsonProperty("State")
+    private String state;
+
+    @JsonProperty("Pincode")
+    private String pincode;
 }

@@ -99,6 +99,8 @@ public class SecurityConfig {
                   .requestMatchers("/crm/auth/**").permitAll()   // ✅ login open
                   .requestMatchers("/crm/insurances/file/**").permitAll()
                   .requestMatchers("/crm/users").permitAll()  // register
+//                  .requestMatchers("/crm/dc/**").permitAll()
+//                  .requestMatchers("/crm/tpa/**").permitAll()
 
             	    // ✅ Swagger
             	    .requestMatchers(

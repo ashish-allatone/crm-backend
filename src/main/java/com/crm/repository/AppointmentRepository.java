@@ -61,5 +61,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     	    WHERE a.id = :id
     	""")
     	Optional<Appointment> findByIdWithTests(@Param("id") Long id);
+    Optional<Appointment> findByApplicationNumber(
+            String applicationNumber
+    );
     Page<Appointment> findByOrganizationId(Long organizationId, Pageable pageable);
 }

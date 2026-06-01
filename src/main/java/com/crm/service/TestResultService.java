@@ -69,6 +69,12 @@ public class TestResultService {
                 }).toList();
 
         repo.saveAll(results);
+        
+        appointment.setTpaStatus(
+        	    "MEDICAL_COMPLETED"
+        	);
+
+        	appointmentRepo.save(appointment);
 
         return mapResponse(appointment, results);
     }

@@ -1,5 +1,7 @@
 package com.crm.repository;
 
+import java.util.Optional;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -17,4 +19,12 @@ public interface TestRepository extends JpaRepository<Test, Long> {
 		       OR LOWER(t.sampleType) LIKE LOWER(CONCAT('%', :search, '%'))
 		""")
 		Page<Test> searchTests(@Param("search") String search, Pageable pageable);
+	
+	Optional<Test> findByTestNameIgnoreCase(
+	        String testName
+	);
+	
+	Optional<Test> findByShortNameIgnoreCase(
+	        String shortName
+	);
 }

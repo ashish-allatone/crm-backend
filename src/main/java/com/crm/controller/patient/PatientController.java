@@ -22,7 +22,7 @@ import com.crm.service.PatientService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/crm/patients")
+@RequestMapping("/patients")
 @RequiredArgsConstructor
 public class PatientController {
 

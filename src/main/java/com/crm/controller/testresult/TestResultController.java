@@ -18,7 +18,7 @@ import com.crm.service.TestResultService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/crm/test-results")
+@RequestMapping("/test-results")
 @RequiredArgsConstructor
 public class TestResultController {
 

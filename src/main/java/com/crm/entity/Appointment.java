@@ -1,6 +1,7 @@
 package com.crm.entity;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import jakarta.persistence.Entity;
@@ -9,6 +10,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
@@ -37,6 +39,10 @@ public class Appointment {
     @ManyToOne
     @JoinColumn(name = "service_provider_id")
     private ServiceProvider serviceProvider;
+    
+    @ManyToOne
+    @JoinColumn(name = "diagnostic_center_id")
+    private DiagnosticCenter diagnosticCenter;
 
     // 📅 Appointment Info
     private LocalDate visitDate;
@@ -47,4 +53,32 @@ public class Appointment {
     private String mahsRequestId;
     private String tpaStatus;
     private Long tpaId;
+    private String applicationNumber;
+
+    private String visitType;
+
+    private String hiStatus;
+
+    private Boolean isRescheduled = false;
+
+    private LocalDate medicalCompleteDate;
+
+    private LocalDate reportUploadDate;
+
+    private String medicalAddress;
+
+    private String diagnosticCenterName;
+
+    private String tpaCode;
+    
+    private String visitSlot;
+    
+    private LocalDateTime createdAt;
+    
+    @PrePersist
+    public void prePersist() {
+        this.createdAt = LocalDateTime.now();
+    }
+    
+    
 }

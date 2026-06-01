@@ -21,7 +21,7 @@ import com.crm.service.InvoiceService;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/crm/invoices")
+@RequestMapping("/invoices")
 @RequiredArgsConstructor
 public class InvoiceController {
 
