@@ -100,6 +100,7 @@ public class PermissionService {
             "Organization",
             "Insurance",
             "Service Provider",
+            "Diagnostic Center",
             "Currency",
             "Users",
             "Roles",

@@ -16,4 +16,6 @@ public class InsuranceResponse {
     // 👇 optional but recommended
     private String fileName;
     private String fileType;
+    
+    
 }

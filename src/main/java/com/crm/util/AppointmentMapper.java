@@ -24,7 +24,13 @@ public class AppointmentMapper {
 
 				.organizationName(a.getOrganization() != null ? a.getOrganization().getOrganizationName() : null)
 
-				.serviceProviderName(a.getServiceProvider() != null ? a.getServiceProvider().getName() : null)
+//				.serviceProviderName(a.getServiceProvider() != null ? a.getServiceProvider().getName() : null)
+				
+				.diagnosticCenterName(
+					    a.getDiagnosticCenter() != null
+					        ? a.getDiagnosticCenter().getDcNameWithLocation()
+					        : null
+					)
 
 				.insuranceName(p.getInsurance() != null ? p.getInsurance().getInsuranceName() : null)
 
@@ -68,9 +74,9 @@ public class AppointmentMapper {
 	            .patientName(a.getPatient().getPatientName())
 	            .organizationName(a.getOrganization().getOrganizationName())
 
-	            .serviceProviderName(
-	                    a.getServiceProvider() != null ? a.getServiceProvider().getName() : null
-	            )
+//	            .serviceProviderName(
+//	                    a.getServiceProvider() != null ? a.getServiceProvider().getName() : null
+//	            )
 
 	            .visitDate(a.getVisitDate().toString())
 	            .visitTime(a.getVisitTime() != null ? a.getVisitTime().toString() : null)
@@ -80,8 +86,20 @@ public class AppointmentMapper {
 	            // 🔥 EXISTING
 	            .patientId(a.getPatient().getId())
 	            .organizationId(a.getOrganization().getId())
-	            .serviceProviderId(
-	                    a.getServiceProvider() != null ? a.getServiceProvider().getId() : null
+//	            .serviceProviderId(
+//	                    a.getServiceProvider() != null ? a.getServiceProvider().getId() : null
+//	            )
+	            
+	            .diagnosticCenterName(
+	                    a.getDiagnosticCenter() != null
+	                            ? a.getDiagnosticCenter().getName()
+	                            : null
+	            )
+
+	            .diagnosticCenterId(
+	                    a.getDiagnosticCenter() != null
+	                            ? a.getDiagnosticCenter().getId()
+	                            : null
 	            )
 
 	            // 🔥🔥 ADD THIS BLOCK (MAIN FIX)

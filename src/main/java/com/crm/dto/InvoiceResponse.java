@@ -1,5 +1,7 @@
 package com.crm.dto;
 
+import java.util.List;
+
 import lombok.Builder;
 import lombok.Data;
 
@@ -19,4 +21,7 @@ public class InvoiceResponse {
     private Double dueAmount;
 
     private String status;
+    
+ // 🔥 NEW
+    private List<InvoiceItemResponse> items;
 }

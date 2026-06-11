@@ -44,6 +44,7 @@ public class PatientResponse {
 	
 	private String appointmentDate;
 	private String serviceProviderName;
+	private String diagnosticCenterName;
 	
 	private String registered;   // createdAt
 	private String tat;

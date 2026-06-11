@@ -23,4 +23,6 @@ public class AppointmentListResponse {
     
     private String status;
     private Double packageAmount;
+    
+    private String diagnosticCenterName;
 }

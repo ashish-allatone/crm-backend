@@ -18,10 +18,22 @@ public class AppointmentResponse {
     private String visitTime;
 
     private String status;
+    
+    
 
     // 🔥 ADD THESE (MANDATORY)
     private Long patientId;
     private Long organizationId;
     private Long serviceProviderId;
     private List<PatientTestResponse> tests;
+    
+    private Long diagnosticCenterId;
+
+    private String diagnosticCenterName;
+
+    private String visitType;
+
+    private String visitSlot;
+
+    private String medicalAddress;
 }

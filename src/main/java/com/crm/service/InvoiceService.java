@@ -17,6 +17,8 @@ import com.crm.repository.CurrencyRepository;
 import com.crm.repository.InvoiceRepository;
 import com.crm.repository.OrganizationRepository;
 
+import com.crm.dto.InvoiceItemResponse;
+
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -39,19 +41,63 @@ public class InvoiceService {
     private InvoiceResponse mapToResponse(Invoice inv) {
 
         return InvoiceResponse.builder()
+
                 .invoiceId(inv.getId())
+
                 .invoiceNo(inv.getInvoiceNo())
+
                 .invoiceDate(inv.getInvoiceDate().toString())
+
                 .dueDate(inv.getDueDate().toString())
+
                 .status(inv.getStatus())
+
                 .totalAmount(inv.getTotalAmount())
+
                 .paidAmount(inv.getPaidAmount())
+
                 .dueAmount(inv.getDueAmount())
+
                 .organizationName(
-                    inv.getOrganization() != null
-                        ? inv.getOrganization().getOrganizationName()
-                        : null
+                        inv.getOrganization() != null
+                                ? inv.getOrganization().getOrganizationName()
+                                : null
                 )
+
+                // 🔥 ITEMS
+                .items(
+                        inv.getItems() != null
+                                ? inv.getItems().stream().map(item ->
+
+                                InvoiceItemResponse.builder()
+
+                                        .appointmentId(
+                                                item.getAppointment().getId()
+                                        )
+
+                                        .patientName(
+                                                item.getAppointment()
+                                                        .getPatient()
+                                                        .getPatientName()
+                                        )
+
+                                        .visitDate(
+                                                item.getAppointment()
+                                                        .getVisitDate()
+                                                        .toString()
+                                        )
+
+                                        .packageAmount(
+                                                item.getPackageAmount()
+                                        )
+
+                                        .build()
+
+                        ).toList()
+
+                                : List.of()
+                )
+
                 .build();
     }
 
@@ -147,15 +193,65 @@ public class InvoiceService {
     private InvoiceResponse map(Invoice i) {
 
         return InvoiceResponse.builder()
+
                 .invoiceId(i.getId())
+
                 .invoiceNo(i.getInvoiceNo())
-                .organizationName(i.getOrganization().getOrganizationName())
-                .invoiceDate(i.getInvoiceDate().toString())
-                .dueDate(i.getDueDate().toString())
+
+                .organizationName(
+                        i.getOrganization().getOrganizationName()
+                )
+
+                .invoiceDate(
+                        i.getInvoiceDate().toString()
+                )
+
+                .dueDate(
+                        i.getDueDate().toString()
+                )
+
                 .totalAmount(i.getTotalAmount())
+
                 .paidAmount(i.getPaidAmount())
+
                 .dueAmount(i.getDueAmount())
+
                 .status(i.getStatus())
+
+                // 🔥 ITEMS
+                .items(
+                        i.getItems() != null
+                                ? i.getItems().stream().map(item ->
+
+                                InvoiceItemResponse.builder()
+
+                                        .appointmentId(
+                                                item.getAppointment().getId()
+                                        )
+
+                                        .patientName(
+                                                item.getAppointment()
+                                                        .getPatient()
+                                                        .getPatientName()
+                                        )
+
+                                        .visitDate(
+                                                item.getAppointment()
+                                                        .getVisitDate()
+                                                        .toString()
+                                        )
+
+                                        .packageAmount(
+                                                item.getPackageAmount()
+                                        )
+
+                                        .build()
+
+                        ).toList()
+
+                                : List.of()
+                )
+
                 .build();
     }
 }

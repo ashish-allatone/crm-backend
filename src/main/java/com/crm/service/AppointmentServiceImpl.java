@@ -27,6 +27,9 @@ import com.crm.util.AppointmentMapper;
 
 import lombok.RequiredArgsConstructor;
 
+import com.crm.entity.DiagnosticCenter;
+import com.crm.repository.DiagnosticCenterRepository;
+
 @Service
 @RequiredArgsConstructor
 public class AppointmentServiceImpl implements AppointmentService {
@@ -36,6 +39,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final PackagePriceRepository packagePriceRepo;
     private final OrganizationRepository orgRepo;
     private final ServiceProviderRepository spRepo;
+    private final DiagnosticCenterRepository dcRepo;
     
     
     
@@ -49,21 +53,56 @@ public class AppointmentServiceImpl implements AppointmentService {
         Organization org = orgRepo.findById(req.getOrganizationId())
                 .orElseThrow(() -> new ResourceNotFoundException("Organization not found"));
 
-        ServiceProvider sp = null;
-        if (req.getServiceProviderId() != null) {
-            sp = spRepo.findById(req.getServiceProviderId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Service Provider not found"));
+//        ServiceProvider sp = null;
+//        if (req.getServiceProviderId() != null) {
+//            sp = spRepo.findById(req.getServiceProviderId())
+//                    .orElseThrow(() -> new ResourceNotFoundException("Service Provider not found"));
+//        }
+        DiagnosticCenter dc = null;
+
+        if (req.getDiagnosticCenterId() != null) {
+
+            dc = dcRepo.findById(req.getDiagnosticCenterId())
+                    .orElseThrow(() ->
+                            new ResourceNotFoundException(
+                                    "Diagnostic Center not found"
+                            ));
         }
 
         Appointment a = new Appointment();
         a.setPatient(patient);
         a.setOrganization(org);
-        a.setServiceProvider(sp);
+//        a.setServiceProvider(sp);
+        a.setDiagnosticCenter(dc);
 
         a.setVisitDate(LocalDate.parse(req.getVisitDate()));
-        a.setVisitTime(req.getVisitTime() != null ? LocalTime.parse(req.getVisitTime()) : null);
+        a.setVisitTime(req.getVisitSlot() != null
+        	    ? LocalTime.parse(req.getVisitSlot())
+        	    	    : null);
 
         a.setStatus("BOOKED");
+        
+        a.setApplicationNumber(
+        	    "CRM-" + System.currentTimeMillis()
+        	);
+        
+        // New fields as of case register api
+        
+        a.setVisitType(req.getVisitType());
+
+        a.setVisitSlot(req.getVisitSlot());
+
+        a.setMedicalAddress(req.getMedicalAddress());
+
+        a.setDiagnosticCenterName(
+                dc != null
+                    ? dc.getDcNameWithLocation()
+                    : null
+        );
+
+        a.setHiStatus("PENDING");
+
+        a.setIsRescheduled(false);
 
         Appointment saved = repo.save(a);
 
@@ -100,20 +139,50 @@ public class AppointmentServiceImpl implements AppointmentService {
         Organization org = orgRepo.findById(req.getOrganizationId())
                 .orElseThrow(() -> new RuntimeException("Organization not found"));
 
-        ServiceProvider sp = null;
-        if (req.getServiceProviderId() != null) {
-            sp = spRepo.findById(req.getServiceProviderId())
-                    .orElseThrow(() -> new RuntimeException("Service Provider not found"));
+//        ServiceProvider sp = null;
+//        if (req.getServiceProviderId() != null) {
+//            sp = spRepo.findById(req.getServiceProviderId())
+//                    .orElseThrow(() -> new RuntimeException("Service Provider not found"));
+//        }
+        DiagnosticCenter dc = null;
+
+        if (req.getDiagnosticCenterId() != null) {
+
+            dc = dcRepo.findById(req.getDiagnosticCenterId())
+                    .orElseThrow(() ->
+                            new ResourceNotFoundException(
+                                    "Diagnostic Center not found"
+                            ));
         }
 
         // ================= UPDATE DB =================
 
         existing.setPatient(patient);
         existing.setOrganization(org);
-        existing.setServiceProvider(sp);
+//        existing.setServiceProvider(sp);
+        existing.setDiagnosticCenter(dc);
+        
+        existing.setVisitType(req.getVisitType());
+
+        existing.setVisitTime(
+        	    req.getVisitSlot() != null
+        	        ? LocalTime.parse(req.getVisitSlot())
+        	        : null
+        	);
+
+        existing.setMedicalAddress(req.getMedicalAddress());
+
+        existing.setDiagnosticCenterName(
+                dc != null ? dc.getName() : null
+        );
+
 
         existing.setVisitDate(LocalDate.parse(req.getVisitDate()));
-        existing.setVisitTime(LocalTime.parse(req.getVisitTime()));
+        existing.setVisitTime(
+        	    req.getVisitTime() != null
+        	        ? LocalTime.parse(req.getVisitTime())
+        	        : null
+        	);
         
         Appointment updated = repo.save(existing);
 

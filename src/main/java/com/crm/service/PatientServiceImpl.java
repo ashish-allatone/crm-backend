@@ -275,9 +275,13 @@ public class PatientServiceImpl implements PatientService {
 	    // ✅ OTHER FIELDS
 	    String appointmentDate = latest != null ? latest.getVisitDate().toString() : null;
 
-	    String serviceProviderName = (latest != null && latest.getServiceProvider() != null)
-	            ? latest.getServiceProvider().getName()
-	            : null;
+//	    String serviceProviderName = (latest != null && latest.getServiceProvider() != null)
+//	            ? latest.getServiceProvider().getName()
+//	            : null;
+	    String diagnosticCenterName =
+	            (latest != null && latest.getDiagnosticCenter() != null)
+	                    ? latest.getDiagnosticCenter().getDcNameWithLocation()
+	                    : null;
 
 	    return PatientResponse.builder()
 	            .id(p.getId())
@@ -322,7 +326,8 @@ public class PatientServiceImpl implements PatientService {
 	                    .toList())
 
 	            .appointmentDate(appointmentDate)
-	            .serviceProviderName(serviceProviderName)
+//	            .serviceProviderName(serviceProviderName)
+	            .diagnosticCenterName(diagnosticCenterName)
 	            .registered(registered)
 	            .tat(tat)
 

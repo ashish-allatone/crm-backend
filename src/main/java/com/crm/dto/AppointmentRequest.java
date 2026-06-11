@@ -12,4 +12,13 @@ public class AppointmentRequest {
     private String visitDate;
     private String visitTime;
     private String status;
+    private Long diagnosticCenterId;
+
+    private String visitType;
+
+    private String medicalAddress;
+
+    private String diagnosticCenterName;
+
+    private String visitSlot;
 }
