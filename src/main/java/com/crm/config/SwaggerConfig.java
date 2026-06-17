@@ -47,9 +47,12 @@ public class SwaggerConfig {
                         .description("Spring Boot JWT Swagger"))
 
                 // 🔥 ADD THIS (IMPORTANT)
+//                .servers(List.of(
+//                    new Server().url("https://uatdms.healncare.in/crm")
+//                ))
                 .servers(List.of(
-                    new Server().url("https://uatdms.healncare.in/crm")
-                ))
+                	    new Server().url("https://uatdms.healncare.in/crm-api")
+                	))
 
                 .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
                 .components(new io.swagger.v3.oas.models.Components()
