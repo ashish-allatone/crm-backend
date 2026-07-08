@@ -3,6 +3,7 @@ package com.crm.service;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
+import org.springframework.security.core.Authentication;
 
 import com.crm.dto.AppointmentListResponse;
 import com.crm.dto.AppointmentRequest;
@@ -18,7 +19,15 @@ public interface AppointmentService {
     
     AppointmentResponse update(Long id, AppointmentRequest request);
     
-    Page<AppointmentListResponse> getAppointments(int page, int size, String search, String type , Long organizationId);
+//    Page<AppointmentListResponse> getAppointments(int page, int size, String search, String type , Long organizationId);
+    Page<AppointmentListResponse> getAppointments(
+            int page,
+            int size,
+            String search,
+            String type,
+            Long organizationId,
+            Authentication authentication
+    );
     
     AppointmentResponse getById(Long id);
     

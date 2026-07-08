@@ -6,6 +6,7 @@ import com.crm.dto.OrganizationResponse;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
+import org.springframework.security.core.Authentication;
 
 public interface OrganizationService {
 
@@ -15,9 +16,9 @@ public interface OrganizationService {
 
     OrganizationResponse getById(Long id);
 
-    List<OrganizationResponse> getAll();
+    List<OrganizationResponse> getAll(Authentication authentication);
 
     void delete(Long id);
 
-    Page<OrganizationResponse> getOrganizations(int page, int size, String search);
+    Page<OrganizationResponse> getOrganizations(int page, int size, String search, Authentication authentication);
 }

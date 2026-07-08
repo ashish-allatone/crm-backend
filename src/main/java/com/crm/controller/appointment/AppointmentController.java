@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -65,16 +66,37 @@ public class AppointmentController {
 	            .data(service.update(id, request))
 	            .build());
 	}
+//	@GetMapping
+//	@PreAuthorize("@permissionService.hasPermission(authentication, 'Appointment', 'VIEW')")
+//	public ResponseEntity<?> getAppointments(
+//	        @RequestParam(defaultValue = "0") int page,
+//	        @RequestParam(defaultValue = "10") int size,
+//	        @RequestParam(defaultValue = "") String search,
+//	        @RequestParam(required = false) String type, // TODAY / UPCOMING
+//	        @RequestParam(required = false) Long organizationId
+//	) {
+//	    return ResponseEntity.ok(service.getAppointments(page, size, search, type,organizationId));
+//	}
 	@GetMapping
 	@PreAuthorize("@permissionService.hasPermission(authentication, 'Appointment', 'VIEW')")
 	public ResponseEntity<?> getAppointments(
 	        @RequestParam(defaultValue = "0") int page,
 	        @RequestParam(defaultValue = "10") int size,
 	        @RequestParam(defaultValue = "") String search,
-	        @RequestParam(required = false) String type, // TODAY / UPCOMING
-	        @RequestParam(required = false) Long organizationId
+	        @RequestParam(required = false) String type,
+	        @RequestParam(required = false) Long organizationId,
+	        Authentication authentication
 	) {
-	    return ResponseEntity.ok(service.getAppointments(page, size, search, type,organizationId));
+	    return ResponseEntity.ok(
+	            service.getAppointments(
+	                    page,
+	                    size,
+	                    search,
+	                    type,
+	                    organizationId,
+	                    authentication
+	            )
+	    );
 	}
 	
 	@GetMapping("/{id}")

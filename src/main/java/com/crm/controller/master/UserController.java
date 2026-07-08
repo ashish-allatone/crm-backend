@@ -87,12 +87,39 @@ public class UserController {
     }
    
 //    @PreAuthorize("hasAuthority('Admin')")
+//    @PreAuthorize("@permissionService.hasPermission(authentication, 'Users', 'EDIT')")
+//    @PutMapping("/{id}/change-password")
+//    public ResponseEntity<ApiResponse<String>> changePassword(
+//            @PathVariable Long id,
+//            @RequestBody ChangePasswordRequest req
+//    ) {
+//        return ResponseEntity.ok(ApiResponse.<String>builder()
+//                .success(true)
+//                .message("Password updated successfully")
+//                .data(userService.changePassword(id, req))
+//                .build());
+//    }
     @PreAuthorize("@permissionService.hasPermission(authentication, 'Users', 'EDIT')")
     @PutMapping("/{id}/change-password")
     public ResponseEntity<ApiResponse<String>> changePassword(
             @PathVariable Long id,
-            @RequestBody ChangePasswordRequest req
+            @RequestBody ChangePasswordRequest req,
+            Authentication auth
     ) {
+
+        String username = auth.getName();
+
+        User loggedInUser = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        boolean isAdmin = loggedInUser.getRoles()
+                .stream()
+                .anyMatch(r -> r.getName().equalsIgnoreCase("Admin"));
+
+        if (!isAdmin && !loggedInUser.getId().equals(id)) {
+            throw new RuntimeException("You can only change your own password");
+        }
+
         return ResponseEntity.ok(ApiResponse.<String>builder()
                 .success(true)
                 .message("Password updated successfully")

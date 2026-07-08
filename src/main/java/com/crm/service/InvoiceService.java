@@ -3,8 +3,10 @@ package com.crm.service;
 import java.time.LocalDate;
 import java.util.List;
 
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import com.crm.dto.InvoiceItemResponse;
 import com.crm.dto.InvoiceRequest;
 import com.crm.dto.InvoiceResponse;
 import com.crm.entity.Appointment;
@@ -12,12 +14,12 @@ import com.crm.entity.Currency;
 import com.crm.entity.Invoice;
 import com.crm.entity.InvoiceItem;
 import com.crm.entity.Organization;
+import com.crm.entity.User;
 import com.crm.repository.AppointmentRepository;
 import com.crm.repository.CurrencyRepository;
 import com.crm.repository.InvoiceRepository;
 import com.crm.repository.OrganizationRepository;
-
-import com.crm.dto.InvoiceItemResponse;
+import com.crm.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -29,12 +31,50 @@ public class InvoiceService {
     private final OrganizationRepository orgRepo;
     private final CurrencyRepository currencyRepo;
     private final AppointmentRepository appointmentRepo;
+    private final UserRepository userRepository;
     
     
-    public List<InvoiceResponse> getAll() {
+//    public List<InvoiceResponse> getAll() {
+//
+//        return repo.findAll()
+//                .stream()
+//                .map(this::mapToResponse)
+//                .toList();
+//    }
+    public List<InvoiceResponse> getAll(
+            Authentication authentication
+    ) {
 
-        return repo.findAll()
+        User user = userRepository.findByUsername(
+                authentication.getName()
+        ).orElseThrow(() -> new RuntimeException("User not found"));
+
+        boolean isAdmin = user.getRoles()
                 .stream()
+                .anyMatch(role ->
+                        role.getName().equalsIgnoreCase("Admin")
+                );
+
+        List<Invoice> invoices;
+
+        if (isAdmin) {
+
+            invoices = repo.findAll();
+
+        } else {
+
+            if (user.getOrganization() == null) {
+                throw new RuntimeException(
+                        "Organization not assigned to user"
+                );
+            }
+
+            invoices = repo.findByOrganizationId(
+                    user.getOrganization().getId()
+            );
+        }
+
+        return invoices.stream()
                 .map(this::mapToResponse)
                 .toList();
     }
@@ -101,10 +141,38 @@ public class InvoiceService {
                 .build();
     }
 
-    public InvoiceResponse create(InvoiceRequest req) {
+    public InvoiceResponse create(InvoiceRequest req, Authentication authentication) {
+    	
+    	User user = userRepository.findByUsername(
+    	        authentication.getName()
+    	).orElseThrow(() -> new RuntimeException("User not found"));
 
-        Organization org = orgRepo.findById(req.getOrganizationId())
-        		.orElseThrow(() -> new RuntimeException("Organization not found"));
+    	boolean isAdmin = user.getRoles()
+    	        .stream()
+    	        .anyMatch(role ->
+    	                role.getName().equalsIgnoreCase("Admin")
+    	        );
+
+//        Organization org = orgRepo.findById(req.getOrganizationId())
+//        		.orElseThrow(() -> new RuntimeException("Organization not found"));
+    	Organization org;
+
+    	if (isAdmin) {
+
+    	    org = orgRepo.findById(req.getOrganizationId())
+    	            .orElseThrow(() ->
+    	                    new RuntimeException("Organization not found"));
+
+    	} else {
+
+    	    if (user.getOrganization() == null) {
+    	        throw new RuntimeException(
+    	                "Organization not assigned to user"
+    	        );
+    	    }
+
+    	    org = user.getOrganization();
+    	}
 
         Currency currency = currencyRepo.findById(req.getCurrencyId())
         		.orElseThrow(() -> new RuntimeException("Currency not found"));
@@ -153,10 +221,37 @@ public class InvoiceService {
         return map(saved);
     }
     
-    public InvoiceResponse update(Long id, InvoiceRequest req) {
+    public InvoiceResponse update(Long id, InvoiceRequest req, Authentication authentication) {
 
         Invoice invoice = repo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Invoice not found"));
+        
+        User user = userRepository.findByUsername(
+                authentication.getName()
+        ).orElseThrow(() -> new RuntimeException("User not found"));
+
+        boolean isAdmin = user.getRoles()
+                .stream()
+                .anyMatch(role ->
+                        role.getName().equalsIgnoreCase("Admin")
+                );
+
+        if (!isAdmin) {
+
+            if (user.getOrganization() == null) {
+                throw new RuntimeException(
+                        "Organization not assigned to user"
+                );
+            }
+
+            if (!invoice.getOrganization().getId()
+                    .equals(user.getOrganization().getId())) {
+
+                throw new RuntimeException(
+                        "You are not allowed to edit this invoice"
+                );
+            }
+        }
 
         // ✅ update only paid amount (main logic)
         if (req.getPaidAmount() != null) {
@@ -182,10 +277,37 @@ public class InvoiceService {
         return map(updated);
     }
     
-    public void delete(Long id) {
+    public void delete(Long id, Authentication authentication) {
 
         Invoice invoice = repo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Invoice not found"));
+        
+        User user = userRepository.findByUsername(
+                authentication.getName()
+        ).orElseThrow(() -> new RuntimeException("User not found"));
+
+        boolean isAdmin = user.getRoles()
+                .stream()
+                .anyMatch(role ->
+                        role.getName().equalsIgnoreCase("Admin")
+                );
+
+        if (!isAdmin) {
+
+            if (user.getOrganization() == null) {
+                throw new RuntimeException(
+                        "Organization not assigned to user"
+                );
+            }
+
+            if (!invoice.getOrganization().getId()
+                    .equals(user.getOrganization().getId())) {
+
+                throw new RuntimeException(
+                        "You are not allowed to delete this invoice"
+                );
+            }
+        }
 
         repo.delete(invoice);
     }

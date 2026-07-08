@@ -5,20 +5,20 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.springframework.context.annotation.Bean;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.crm.dto.ChangePasswordRequest;
 import com.crm.dto.UserRequest;
+import com.crm.entity.Organization;
 import com.crm.entity.Role;
 import com.crm.entity.User;
+import com.crm.repository.OrganizationRepository;
 import com.crm.repository.RoleRepository;
 import com.crm.repository.UserRepository;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable; 
 
 import lombok.RequiredArgsConstructor;
 
@@ -30,6 +30,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
+    private final OrganizationRepository organizationRepository;
 
     public User createUser(UserRequest req) {
 
@@ -52,6 +53,20 @@ public class UserService {
         if (req.getPassword() != null && !req.getPassword().isEmpty()) {
             user.setPassword(passwordEncoder.encode(req.getPassword()));
         }
+        
+        Organization organization =
+                organizationRepository.findById(
+                        req.getOrganizationId()
+                )
+                .orElseThrow(
+                        () -> new RuntimeException(
+                                "Organization not found"
+                        )
+                );
+
+        user.setOrganization(
+                organization
+        );
         // 🔥 ROLE LOGIC (IMPORTANT)
         Role role = roleRepository.findByNameIgnoreCase(req.getRoleName())
         	    .orElseThrow(() -> new RuntimeException("Role not found: " + req.getRoleName()));
@@ -90,6 +105,20 @@ public class UserService {
         Set<Role> roles = new HashSet<>();
         roles.add(role);
         user.setRoles(roles); 
+        
+        Organization organization =
+                organizationRepository.findById(
+                        req.getOrganizationId()
+                )
+                .orElseThrow(
+                        () -> new RuntimeException(
+                                "Organization not found"
+                        )
+                );
+
+        user.setOrganization(
+                organization
+        );
 
         return userRepository.save(user);
     }

@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,14 +30,29 @@ public class PatientController {
     private final PatientService service;
 
     // ✅ CREATE
+//    @PostMapping
+//    @PreAuthorize("@permissionService.hasPermission(authentication, 'Patients', 'ADD')")
+//    public ResponseEntity<ApiResponse<PatientResponse>> create(@RequestBody PatientRequest request) {
+//        return ResponseEntity.ok(ApiResponse.<PatientResponse>builder()
+//                .success(true)
+//                .message("Patient created successfully")
+//                .data(service.create(request))
+//                .build());
+//    }
     @PostMapping
     @PreAuthorize("@permissionService.hasPermission(authentication, 'Patients', 'ADD')")
-    public ResponseEntity<ApiResponse<PatientResponse>> create(@RequestBody PatientRequest request) {
-        return ResponseEntity.ok(ApiResponse.<PatientResponse>builder()
-                .success(true)
-                .message("Patient created successfully")
-                .data(service.create(request))
-                .build());
+    public ResponseEntity<ApiResponse<PatientResponse>> create(
+            @RequestBody PatientRequest request,
+            Authentication authentication
+    ) {
+
+        return ResponseEntity.ok(
+                ApiResponse.<PatientResponse>builder()
+                        .success(true)
+                        .message("Patient created successfully")
+                        .data(service.create(request, authentication))
+                        .build()
+        );
     }
 
     // ✅ GET ALL
@@ -66,12 +82,12 @@ public class PatientController {
     @PreAuthorize("@permissionService.hasPermission(authentication, 'Patients', 'EDIT')")
     public ResponseEntity<ApiResponse<PatientResponse>> update(
             @PathVariable Long id,
-            @RequestBody PatientRequest request) {
+            @RequestBody PatientRequest request , Authentication authentication) {
 
         return ResponseEntity.ok(ApiResponse.<PatientResponse>builder()
                 .success(true)
                 .message("Patient updated successfully")
-                .data(service.update(id, request))
+                .data(service.update(id, request, authentication))
                 .build());
     }
 
@@ -85,13 +101,30 @@ public class PatientController {
                 .data("Deleted")
                 .build());
     }
-    @PreAuthorize("@permissionService.hasPermission(authentication, 'Patients', 'VIEW')")
+//    @PreAuthorize("@permissionService.hasPermission(authentication, 'Patients', 'VIEW')")
+//    @GetMapping
+//    public ResponseEntity<?> getPatients(
+//            @RequestParam(defaultValue = "0") int page,
+//            @RequestParam(defaultValue = "10") int size,
+//            @RequestParam(defaultValue = "") String search
+//    ) {
+//        return ResponseEntity.ok(service.getPatients(page, size, search));
+//    }
     @GetMapping
+    @PreAuthorize("@permissionService.hasPermission(authentication, 'Patients', 'VIEW')")
     public ResponseEntity<?> getPatients(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "") String search
+            @RequestParam(defaultValue = "") String search,
+            Authentication authentication
     ) {
-        return ResponseEntity.ok(service.getPatients(page, size, search));
+        return ResponseEntity.ok(
+                service.getPatients(
+                        page,
+                        size,
+                        search,
+                        authentication
+                )
+        );
     }
 }

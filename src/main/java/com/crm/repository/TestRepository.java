@@ -1,5 +1,6 @@
 package com.crm.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -26,5 +27,33 @@ public interface TestRepository extends JpaRepository<Test, Long> {
 	
 	Optional<Test> findByShortNameIgnoreCase(
 	        String shortName
+	);
+	
+	Page<Test> findByOrganizationId(
+	        Long organizationId,
+	        Pageable pageable
+	);
+	
+	@Query("""
+		    SELECT t
+		    FROM Test t
+		    WHERE t.organization.id = :organizationId
+		    AND (
+		         LOWER(t.testName) LIKE LOWER(CONCAT('%', :search, '%'))
+		      OR LOWER(t.testCode) LIKE LOWER(CONCAT('%', :search, '%'))
+		      OR LOWER(t.testType) LIKE LOWER(CONCAT('%', :search, '%'))
+		      OR LOWER(t.sampleType) LIKE LOWER(CONCAT('%', :search, '%'))
+		    )
+		""")
+		Page<Test> searchTestsByOrganization(
+		        @Param("organizationId") Long organizationId,
+		        @Param("search") String search,
+		        Pageable pageable
+		);
+	List<Test> findByOrganizationId(Long organizationId);
+	
+	Optional<Test> findByShortNameIgnoreCaseAndOrganizationId(
+	        String shortName,
+	        Long organizationId
 	);
 }

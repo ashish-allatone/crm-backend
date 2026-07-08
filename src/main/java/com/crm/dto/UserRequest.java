@@ -17,4 +17,6 @@ public class UserRequest {
 
     private String roleName; // 🔥 SINGLE ROLE (abhi ke liye)
     private String password;
+    
+    private Long organizationId;
 }

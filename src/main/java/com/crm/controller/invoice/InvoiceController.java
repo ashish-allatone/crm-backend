@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,15 +28,29 @@ public class InvoiceController {
 
     private final InvoiceService service;
     
+//    @GetMapping
+//    @PreAuthorize("@permissionService.hasPermission(authentication, 'Invoice', 'VIEW')")
+//    public ResponseEntity<ApiResponse<List<InvoiceResponse>>> getAll() {
+//
+//        return ResponseEntity.ok(
+//                ApiResponse.<List<InvoiceResponse>>builder()
+//                        .success(true)
+//                        .message("Invoice list fetched")
+//                        .data(service.getAll())
+//                        .build()
+//        );
+//    }
     @GetMapping
     @PreAuthorize("@permissionService.hasPermission(authentication, 'Invoice', 'VIEW')")
-    public ResponseEntity<ApiResponse<List<InvoiceResponse>>> getAll() {
+    public ResponseEntity<ApiResponse<List<InvoiceResponse>>> getAll(
+            Authentication authentication
+    ) {
 
         return ResponseEntity.ok(
                 ApiResponse.<List<InvoiceResponse>>builder()
                         .success(true)
                         .message("Invoice list fetched")
-                        .data(service.getAll())
+                        .data(service.getAll(authentication))
                         .build()
         );
     }
@@ -43,13 +58,13 @@ public class InvoiceController {
     @PostMapping
     @PreAuthorize("@permissionService.hasPermission(authentication, 'Invoice', 'ADD')")
     public ResponseEntity<ApiResponse<InvoiceResponse>> create(
-            @RequestBody InvoiceRequest req
+            @RequestBody InvoiceRequest req , Authentication authentication
     ) {
         return ResponseEntity.ok(
                 ApiResponse.<InvoiceResponse>builder()
                         .success(true)
                         .message("Invoice created")
-                        .data(service.create(req))
+                        .data(service.create(req,authentication))
                         .build()
         );
     }
@@ -57,22 +72,23 @@ public class InvoiceController {
     @PreAuthorize("@permissionService.hasPermission(authentication, 'Invoice', 'EDIT')")
     public ResponseEntity<ApiResponse<InvoiceResponse>> update(
             @PathVariable Long id,
-            @RequestBody InvoiceRequest req
+            @RequestBody InvoiceRequest req,
+            Authentication authentication
     ) {
         return ResponseEntity.ok(
                 ApiResponse.<InvoiceResponse>builder()
                         .success(true)
                         .message("Invoice updated successfully")
-                        .data(service.update(id, req))
+                        .data(service.update(id, req, authentication))
                         .build()
         );
     }
     
     @DeleteMapping("/{id}")
     @PreAuthorize("@permissionService.hasPermission(authentication, 'Invoice', 'EDIT')")
-    public ResponseEntity<ApiResponse<String>> delete(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<String>> delete(@PathVariable Long id, Authentication authentication) {
 
-        service.delete(id);
+        service.delete(id,authentication);
 
         return ResponseEntity.ok(
                 ApiResponse.<String>builder()

@@ -4,15 +4,18 @@ import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable; 
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import com.crm.dto.OrganizationRequest;
 import com.crm.dto.OrganizationResponse;
 import com.crm.entity.Organization;
 import com.crm.entity.OrganizationUser;
+import com.crm.entity.User;
 import com.crm.exception.ResourceNotFoundException;
 import com.crm.repository.OrganizationRepository;
+import com.crm.repository.UserRepository;
 import com.crm.util.OrganizationMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -22,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 public class OrganizationServiceImpl implements OrganizationService {
 
     private final OrganizationRepository repository;
+    private final UserRepository userRepository;
 
     @Override
     public OrganizationResponse create(OrganizationRequest request) {
@@ -65,12 +69,47 @@ public class OrganizationServiceImpl implements OrganizationService {
         return OrganizationMapper.toResponse(org);
     }
 
+//    @Override
+//    public List<OrganizationResponse> getAll() {
+//        return repository.findAll()
+//                .stream()
+//                .map(OrganizationMapper::toResponse)
+//                .toList();
+//    }
     @Override
-    public List<OrganizationResponse> getAll() {
-        return repository.findAll()
+    public List<OrganizationResponse> getAll(
+            Authentication authentication
+    ) {
+
+        User user = userRepository.findByUsername(
+                authentication.getName()
+        ).orElseThrow(() ->
+                new RuntimeException("User not found"));
+
+        boolean isAdmin = user.getRoles()
                 .stream()
-                .map(OrganizationMapper::toResponse)
-                .toList();
+                .anyMatch(role ->
+                        role.getName().equalsIgnoreCase("Admin"));
+
+        if (isAdmin) {
+
+            return repository.findAll()
+                    .stream()
+                    .map(OrganizationMapper::toResponse)
+                    .toList();
+        }
+
+        if (user.getOrganization() == null) {
+            throw new RuntimeException(
+                    "Organization not assigned to user"
+            );
+        }
+
+        return List.of(
+                OrganizationMapper.toResponse(
+                        user.getOrganization()
+                )
+        );
     }
 
     @Override
@@ -80,19 +119,79 @@ public class OrganizationServiceImpl implements OrganizationService {
         }
         repository.deleteById(id);
     }
+//    @Override
+//    public Page<OrganizationResponse> getOrganizations(int page, int size, String search) {
+//
+//        Pageable pageable = PageRequest.of(page, size);
+//
+//        Page<Organization> orgPage;
+//
+//        if (search == null || search.isEmpty()) {
+//            orgPage = repository.findAll(pageable);
+//        } else {
+//            orgPage = repository.searchOrganizations(search, pageable);
+//        }
+//
+//        return orgPage.map(OrganizationMapper::toResponse);
+//    }
     @Override
-    public Page<OrganizationResponse> getOrganizations(int page, int size, String search) {
+    public Page<OrganizationResponse> getOrganizations(
+            int page,
+            int size,
+            String search,
+            Authentication authentication
+    ) {
 
         Pageable pageable = PageRequest.of(page, size);
 
+        User user = userRepository.findByUsername(
+                authentication.getName()
+        ).orElseThrow(() -> new RuntimeException("User not found"));
+
+        boolean isAdmin = user.getRoles()
+                .stream()
+                .anyMatch(role ->
+                        role.getName().equalsIgnoreCase("Admin"));
+
         Page<Organization> orgPage;
 
-        if (search == null || search.isEmpty()) {
-            orgPage = repository.findAll(pageable);
+        if (isAdmin) {
+
+            if (search == null || search.isEmpty()) {
+
+                orgPage = repository.findAll(pageable);
+
+            } else {
+
+                orgPage = repository.searchOrganizations(
+                        search,
+                        pageable
+                );
+            }
+
         } else {
-            orgPage = repository.searchOrganizations(search, pageable);
+
+            if (user.getOrganization() == null) {
+                throw new RuntimeException(
+                        "Organization not assigned to user"
+                );
+            }
+
+            Long orgId = user.getOrganization().getId();
+
+            Organization org = repository.findById(orgId)
+                    .orElseThrow(() ->
+                            new ResourceNotFoundException("Organization not found"));
+
+            orgPage = new org.springframework.data.domain.PageImpl<>(
+                    List.of(org),
+                    pageable,
+                    1
+            );
         }
 
-        return orgPage.map(OrganizationMapper::toResponse);
+        return orgPage.map(
+                OrganizationMapper::toResponse
+        );
     }
 }

@@ -1,9 +1,11 @@
 package com.crm.service;
 
 import java.time.LocalDate;
+import java.time.Period;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.crm.dto.RescheduleRequest;
 import com.crm.dto.StatusRequest;
@@ -12,23 +14,16 @@ import com.crm.dto.TpaCaseRegistrationRequest;
 import com.crm.dto.TpaCaseRegistrationResponse;
 import com.crm.entity.Appointment;
 import com.crm.entity.DiagnosticCenter;
+import com.crm.entity.Insurance;
+import com.crm.entity.Organization;
 import com.crm.entity.Patient;
 import com.crm.entity.PatientTest;
 import com.crm.entity.Test;
 import com.crm.repository.AppointmentRepository;
 import com.crm.repository.DiagnosticCenterRepository;
-import com.crm.repository.PatientRepository;
-
-import com.crm.entity.Organization;
-import com.crm.entity.Insurance;
-
-import com.crm.repository.OrganizationRepository;
 import com.crm.repository.InsuranceRepository;
-
-import java.time.LocalDate;
-import java.time.Period;
-
-
+import com.crm.repository.OrganizationRepository;
+import com.crm.repository.PatientRepository;
 import com.crm.repository.PatientTestRepository;
 import com.crm.repository.TestRepository;
 
@@ -36,6 +31,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
+//@Transactional(rollbackFor = Exception.class)
 public class TpaCaseService {
 	
 	private final DiagnosticCenterRepository diagnosticCenterRepo;
@@ -69,11 +65,11 @@ public class TpaCaseService {
 
         Patient patient = new Patient();
         
-        Organization organization = organizationRepo
-                .findById(1L)
-                .orElseThrow(() ->
-                        new RuntimeException("Organization not found")
-                );
+//        Organization organization = organizationRepo
+//                .findById(1L)
+//                .orElseThrow(() ->
+//                        new RuntimeException("Organization not found")
+//                );
 
 //        Insurance insurance = insuranceRepo
 //                .findById(1L)
@@ -89,6 +85,18 @@ public class TpaCaseService {
                 .orElseThrow(() ->
                         new RuntimeException("Insurance not found")
                 );
+        if (insurance.getOrganization() == null) {
+            throw new RuntimeException(
+                    "Insurance is not mapped with any organization"
+            );
+        }
+        Organization organization = insurance.getOrganization();
+
+        if (organization == null) {
+            throw new RuntimeException(
+                    "No organization mapped with selected insurance"
+            );
+        }
         
         if ("Male".equalsIgnoreCase(
                 req.getMemberDetails().getGender())) {
@@ -179,15 +187,25 @@ public class TpaCaseService {
         
         for (String testName : req.getTestCategory()) {
 
-        	 Test test = testRepo
-        	            .findByShortNameIgnoreCase(
-        	                    testName.trim()
-        	            )
-        	            .orElseThrow(() ->
-        	                    new RuntimeException(
-        	                            "Test not found: " + testName
-        	                    )
-        	            );
+//        	 Test test = testRepo
+//        	            .findByShortNameIgnoreCase(
+//        	                    testName.trim()
+//        	            )
+//        	            .orElseThrow(() ->
+//        	                    new RuntimeException(
+//        	                            "Test not found: " + testName
+//        	                    )
+//        	            );
+        	Test test = testRepo
+        	        .findByShortNameIgnoreCaseAndOrganizationId(
+        	                testName.trim(),
+        	                organization.getId()
+        	        )
+        	        .orElseThrow(() ->
+        	                new RuntimeException(
+        	                        "Test not found : " + testName
+        	                )
+        	        );
 
             PatientTest patientTest = new PatientTest();
 
@@ -195,7 +213,8 @@ public class TpaCaseService {
 
             patientTest.setTest(test);
 
-            patientTest.setTestType("TPA");
+//            patientTest.setTestType("TPA");
+            patientTest.setTestType(test.getTestType());
 
             patientTest.setSampleType(
                     test.getSampleType()
@@ -364,7 +383,7 @@ public class TpaCaseService {
         
         if (req.getVisitDate() == null ||
         	    req.getVisitDate().isBlank()) {
-
+        	
         	    throw new RuntimeException(
         	        "Visit date is required"
         	    );

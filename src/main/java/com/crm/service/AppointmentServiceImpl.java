@@ -7,28 +7,29 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import com.crm.dto.AppointmentListResponse;
 import com.crm.dto.AppointmentRequest;
 import com.crm.dto.AppointmentResponse;
 import com.crm.entity.Appointment;
+import com.crm.entity.DiagnosticCenter;
 import com.crm.entity.Organization;
 import com.crm.entity.PackagePrice;
 import com.crm.entity.Patient;
-import com.crm.entity.ServiceProvider;
+import com.crm.entity.User;
 import com.crm.exception.ResourceNotFoundException;
 import com.crm.repository.AppointmentRepository;
+import com.crm.repository.DiagnosticCenterRepository;
 import com.crm.repository.OrganizationRepository;
 import com.crm.repository.PackagePriceRepository;
 import com.crm.repository.PatientRepository;
 import com.crm.repository.ServiceProviderRepository;
+import com.crm.repository.UserRepository;
 import com.crm.util.AppointmentMapper;
 
 import lombok.RequiredArgsConstructor;
-
-import com.crm.entity.DiagnosticCenter;
-import com.crm.repository.DiagnosticCenterRepository;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +41,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final OrganizationRepository orgRepo;
     private final ServiceProviderRepository spRepo;
     private final DiagnosticCenterRepository dcRepo;
+    private final UserRepository userRepository;
     
     
     
@@ -189,10 +191,20 @@ public class AppointmentServiceImpl implements AppointmentService {
         return AppointmentMapper.toResponse(updated);
     }
     @Override
-    public Page<AppointmentListResponse> getAppointments(int page, int size, String search, String type,Long organizationId) {
+    public Page<AppointmentListResponse> getAppointments(int page, int size, String search, String type,Long organizationId, Authentication authentication) {
 
         Pageable pageable = PageRequest.of(page, size);
         LocalDate today = LocalDate.now();
+        String username = authentication.getName();
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        boolean isAdmin = user.getRoles()
+                .stream()
+                .anyMatch(role ->
+                        role.getName().equalsIgnoreCase("Admin")
+                );
 
         Page<Appointment> appointmentPage;
 
@@ -202,11 +214,44 @@ public class AppointmentServiceImpl implements AppointmentService {
         else if ("UPCOMING".equalsIgnoreCase(type)) {
             appointmentPage = repo.findUpcomingAppointmentsPage(today, pageable);
         } 
+//        else {
+//            if (organizationId != null) {
+//                appointmentPage = repo.findByOrganizationId(organizationId, pageable);
+//            } else {
+//                appointmentPage = repo.findAll(pageable);
+//            }
+//        }
         else {
-            if (organizationId != null) {
-                appointmentPage = repo.findByOrganizationId(organizationId, pageable);
+
+            if (isAdmin) {
+
+                if (organizationId != null) {
+
+                    appointmentPage =
+                            repo.findByOrganizationId(
+                                    organizationId,
+                                    pageable
+                            );
+
+                } else {
+
+                    appointmentPage =
+                            repo.findAll(pageable);
+                }
+
             } else {
-                appointmentPage = repo.findAll(pageable);
+
+                if (user.getOrganization() == null) {
+                    throw new RuntimeException(
+                            "Organization not assigned to user"
+                    );
+                }
+
+                appointmentPage =
+                        repo.findByOrganizationId(
+                                user.getOrganization().getId(),
+                                pageable
+                        );
             }
         }
 

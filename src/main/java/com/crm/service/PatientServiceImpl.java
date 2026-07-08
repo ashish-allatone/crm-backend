@@ -8,8 +8,8 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
-
 
 import com.crm.dto.PatientRequest;
 import com.crm.dto.PatientResponse;
@@ -21,12 +21,13 @@ import com.crm.entity.Organization;
 import com.crm.entity.Patient;
 import com.crm.entity.PatientTest;
 import com.crm.entity.Test;
+import com.crm.entity.User;
 import com.crm.exception.ResourceNotFoundException;
 import com.crm.repository.InsuranceRepository;
 import com.crm.repository.OrganizationRepository;
 import com.crm.repository.PatientRepository;
 import com.crm.repository.TestRepository;
-import com.crm.util.InsuranceMapper;
+import com.crm.repository.UserRepository;
 import com.crm.util.PatientMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -39,16 +40,47 @@ public class PatientServiceImpl implements PatientService {
 	private final TestRepository testRepo;
 	private final OrganizationRepository orgRepo;
 	private final InsuranceRepository insRepo;
+	private final UserRepository userRepository;
 
 	@Override
-	public PatientResponse create(PatientRequest request) {
+	public PatientResponse create(PatientRequest request , Authentication authentication) {
+		
+		String username = authentication.getName();
 
-		Organization org = getOrganization(request.getOrganizationId());
+		User user = userRepository.findByUsername(username)
+		        .orElseThrow(() -> new RuntimeException("User not found"));
+
+		boolean isAdmin = user.getRoles()
+		        .stream()
+		        .anyMatch(role ->
+		                role.getName().equalsIgnoreCase("Admin")
+		        );
+
+		Organization org;
+
+		if (isAdmin) {
+
+		    org = getOrganization(
+		            request.getOrganizationId()
+		    );
+
+		} else {
+
+		    org = user.getOrganization();
+		}
+
+//		Organization org = getOrganization(request.getOrganizationId());
 		Insurance ins = getInsurance(request.getInsuranceId());
 
 		Patient patient = PatientMapper.toEntity(request, org, ins);
 
-		List<PatientTest> testList = mapTests(request.getTests(), patient);
+//		List<PatientTest> testList = mapTests(request.getTests(), patient);
+		List<PatientTest> testList = mapTests(
+		        request.getTests(),
+		        patient,
+		        user,
+		        isAdmin
+		);
 
 		patient.setTests(testList);
 
@@ -58,12 +90,36 @@ public class PatientServiceImpl implements PatientService {
 	}
 
 	@Override
-	public PatientResponse update(Long id, PatientRequest request) {
+	public PatientResponse update(Long id, PatientRequest request , Authentication authentication) {
 
 	    Patient existing = patientRepo.findById(id)
 	            .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
+	    
+	    String username = authentication.getName();
 
-	    Organization org = getOrganization(request.getOrganizationId());
+	    User user = userRepository.findByUsername(username)
+	            .orElseThrow(() -> new RuntimeException("User not found"));
+
+	    boolean isAdmin = user.getRoles()
+	            .stream()
+	            .anyMatch(role ->
+	                    role.getName().equalsIgnoreCase("Admin")
+	            );
+
+	    Organization org;
+
+	    if (isAdmin) {
+
+	        org = getOrganization(
+	                request.getOrganizationId()
+	        );
+
+	    } else {
+
+	        org = user.getOrganization();
+	    }
+
+//	    Organization org = getOrganization(request.getOrganizationId());
 	    Insurance ins = getInsurance(request.getInsuranceId());
 
 	    // ✅ ALL FIELDS UPDATE
@@ -104,7 +160,15 @@ public class PatientServiceImpl implements PatientService {
 
 	    // 🔥 Replace tests
 	    existing.getTests().clear();
-	    existing.getTests().addAll(mapTests(request.getTests(), existing));
+//	    existing.getTests().addAll(mapTests(request.getTests(), existing));
+	    existing.getTests().addAll(
+	            mapTests(
+	                    request.getTests(),
+	                    existing,
+	                    user,
+	                    isAdmin
+	            )
+	    );
 
 	    Patient updated = patientRepo.save(existing);
 
@@ -146,25 +210,95 @@ public class PatientServiceImpl implements PatientService {
 		return insRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Insurance not found"));
 	}
 
-	private List<PatientTest> mapTests(List<PatientTestRequest> tests, Patient patient) {
+//	private List<PatientTest> mapTests(List<PatientTestRequest> tests, Patient patient ,User user,
+//	        boolean isAdmin) {
+//		
+//		Test test = testRepo.findById(t.getTestId())
+//		        .orElseThrow(() -> new ResourceNotFoundException("Test not found"));
+//
+//		if (!isAdmin) {
+//
+//		    if (user.getOrganization() == null) {
+//		        throw new RuntimeException(
+//		                "Organization not assigned to user"
+//		        );
+//		    }
+//
+//		    if (test.getOrganization() == null
+//		            || !test.getOrganization().getId()
+//		                    .equals(user.getOrganization().getId())) {
+//
+//		        throw new RuntimeException(
+//		                "You are not allowed to assign this test"
+//		        );
+//		    }
+//		}
+//
+//		PatientTest pt = new PatientTest();
+//		pt.setTest(test);
+//
+//		if (tests == null)
+//			return List.of();
+//
+//		return tests.stream().map(t -> {
+//
+//			Test test = testRepo.findById(t.getTestId())
+//					.orElseThrow(() -> new ResourceNotFoundException("Test not found"));
+//
+//			PatientTest pt = new PatientTest();
+//			pt.setTest(test);
+//			pt.setTestType(t.getTestType());
+//			pt.setSampleType(t.getSampleType());
+//			pt.setPatient(patient);
+//
+//			return pt;
+//
+//		}).toList();
+//	}
+	private List<PatientTest> mapTests(
+	        List<PatientTestRequest> tests,
+	        Patient patient,
+	        User user,
+	        boolean isAdmin
+	) {
 
-		if (tests == null)
-			return List.of();
+	    if (tests == null)
+	        return List.of();
 
-		return tests.stream().map(t -> {
+	    return tests.stream().map(t -> {
 
-			Test test = testRepo.findById(t.getTestId())
-					.orElseThrow(() -> new ResourceNotFoundException("Test not found"));
+	        Test test = testRepo.findById(t.getTestId())
+	                .orElseThrow(() ->
+	                        new ResourceNotFoundException("Test not found"));
 
-			PatientTest pt = new PatientTest();
-			pt.setTest(test);
-			pt.setTestType(t.getTestType());
-			pt.setSampleType(t.getSampleType());
-			pt.setPatient(patient);
+	        // ✅ Non-admin can assign only own organization tests
+	        if (!isAdmin) {
 
-			return pt;
+	            if (user.getOrganization() == null) {
+	                throw new RuntimeException(
+	                        "Organization not assigned to user"
+	                );
+	            }
 
-		}).toList();
+	            if (test.getOrganization() == null
+	                    || !test.getOrganization().getId()
+	                            .equals(user.getOrganization().getId())) {
+
+	                throw new RuntimeException(
+	                        "You are not allowed to assign this test"
+	                );
+	            }
+	        }
+
+	        PatientTest pt = new PatientTest();
+	        pt.setTest(test);
+	        pt.setTestType(t.getTestType());
+	        pt.setSampleType(t.getSampleType());
+	        pt.setPatient(patient);
+
+	        return pt;
+
+	    }).toList();
 	}
 
 //	private PatientResponse mapResponse(Patient p) {
@@ -334,19 +468,89 @@ public class PatientServiceImpl implements PatientService {
 	            .build();
 	}
 	
+//	@Override
+//    public Page<PatientResponse> getPatients(int page, int size, String search) {
+//
+//        Pageable pageable = PageRequest.of(page, size);
+//
+//        Page<Patient> patientPage;
+//
+//        if (search == null || search.isEmpty()) {
+//        	patientPage = patientRepo.findAll(pageable);
+//        } else {
+//        	patientPage = patientRepo.searchPatients(search, pageable);
+//        }
+//
+//        return patientPage.map(this::mapResponse);
+//    }
 	@Override
-    public Page<PatientResponse> getPatients(int page, int size, String search) {
+	public Page<PatientResponse> getPatients(
+	        int page,
+	        int size,
+	        String search,
+	        Authentication authentication
+	) {
 
-        Pageable pageable = PageRequest.of(page, size);
+	    Pageable pageable = PageRequest.of(page, size);
 
-        Page<Patient> patientPage;
+	    String username = authentication.getName();
 
-        if (search == null || search.isEmpty()) {
-        	patientPage = patientRepo.findAll(pageable);
-        } else {
-        	patientPage = patientRepo.searchPatients(search, pageable);
-        }
+	    User user = userRepository.findByUsername(username)
+	            .orElseThrow(() -> new RuntimeException("User not found"));
 
-        return patientPage.map(this::mapResponse);
-    }
+	    boolean isAdmin = user.getRoles()
+	            .stream()
+	            .anyMatch(role ->
+	                    role.getName().equalsIgnoreCase("Admin")
+	            );
+
+	    Page<Patient> patientPage;
+
+	    // ADMIN => ALL PATIENTS
+	    if (isAdmin) {
+
+	        if (search == null || search.isEmpty()) {
+
+	            patientPage = patientRepo.findAll(pageable);
+
+	        } else {
+
+	            patientPage = patientRepo.searchPatients(
+	                    search,
+	                    pageable
+	            );
+	        }
+
+	    } else {
+
+	        if (user.getOrganization() == null) {
+	            throw new RuntimeException(
+	                    "Organization not assigned to user"
+	            );
+	        }
+
+	        Long organizationId =
+	                user.getOrganization().getId();
+
+	        if (search == null || search.isEmpty()) {
+
+	            patientPage =
+	                    patientRepo.findByOrganizationId(
+	                            organizationId,
+	                            pageable
+	                    );
+
+	        } else {
+
+	            patientPage =
+	                    patientRepo.searchPatientsByOrganization(
+	                            organizationId,
+	                            search,
+	                            pageable
+	                    );
+	        }
+	    }
+
+	    return patientPage.map(this::mapResponse);
+	}
 }

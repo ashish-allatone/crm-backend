@@ -1,18 +1,19 @@
 package com.crm.service;
 
 
-import com.crm.dto.PatientRequest;
-import com.crm.dto.PatientResponse;
-
 import java.util.List;
 
 import org.springframework.data.domain.Page;
+import org.springframework.security.core.Authentication;
+
+import com.crm.dto.PatientRequest;
+import com.crm.dto.PatientResponse;
 
 public interface PatientService {
 
-    PatientResponse create(PatientRequest request);
+    PatientResponse create(PatientRequest request , Authentication authentication);
 
-    PatientResponse update(Long id, PatientRequest request);
+    PatientResponse update(Long id, PatientRequest request , Authentication authentication);
 
     PatientResponse getById(Long id);
 
@@ -20,5 +21,10 @@ public interface PatientService {
 
     void delete(Long id);
     
-    Page<PatientResponse> getPatients(int page, int size, String search);
+    Page<PatientResponse> getPatients(
+            int page,
+            int size,
+            String search,
+            Authentication authentication
+    );
 }

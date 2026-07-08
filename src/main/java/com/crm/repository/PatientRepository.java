@@ -45,4 +45,31 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
                 OR LOWER(i.insuranceName) LIKE LOWER(CONCAT('%', :search, '%'))
         """)
 		Page<Patient> searchPatients(@Param("search") String search, Pageable pageable);
+    
+    Page<Patient> findByOrganizationId(
+            Long organizationId,
+            Pageable pageable
+    );
+    
+    @Query("""
+            SELECT p FROM Patient p
+            LEFT JOIN p.organization o
+            LEFT JOIN p.insurance i
+            WHERE p.organization.id = :organizationId
+            AND (
+                LOWER(p.patientName) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.mobileNumber) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.email) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.city) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.state) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.country) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(o.organizationName) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(i.insuranceName) LIKE LOWER(CONCAT('%', :search, '%'))
+            )
+    """)
+    Page<Patient> searchPatientsByOrganization(
+            @Param("organizationId") Long organizationId,
+            @Param("search") String search,
+            Pageable pageable
+    );
 }

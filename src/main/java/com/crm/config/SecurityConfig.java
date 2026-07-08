@@ -98,6 +98,7 @@ public class SecurityConfig {
             	    //For FrontEnd application 
                   .requestMatchers("/crm/auth/**").permitAll()   // ✅ login open
                   .requestMatchers("/crm/insurances/file/**").permitAll()
+                  .requestMatchers("/crm-api/insurances/file/**").permitAll()
                   .requestMatchers("/crm/users").permitAll()  // register
 //                  .requestMatchers("/crm/dc/**").permitAll()
 //                  .requestMatchers("/crm/tpa/**").permitAll()

@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -42,11 +43,11 @@ public class OrganizationController {
 
     @GetMapping("/all")
     @PreAuthorize("@permissionService.hasPermission(authentication, 'Organization', 'VIEW')")
-    public ResponseEntity<ApiResponse<List<OrganizationResponse>>> getAll() {
+    public ResponseEntity<ApiResponse<List<OrganizationResponse>>> getAll(Authentication authentication) {
         return ResponseEntity.ok(ApiResponse.<List<OrganizationResponse>>builder()
                 .success(true)
                 .message("Organization list fetched")
-                .data(service.getAll())
+                .data(service.getAll(authentication))
                 .build());
     }
 
@@ -88,8 +89,9 @@ public class OrganizationController {
     public ResponseEntity<?> getOrganizations(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "") String search
+            @RequestParam(defaultValue = "") String search,
+            Authentication authentication
     ) {
-        return ResponseEntity.ok(service.getOrganizations(page, size, search));
+        return ResponseEntity.ok(service.getOrganizations(page, size, search,authentication));
     }
 }

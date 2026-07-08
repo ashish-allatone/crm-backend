@@ -7,4 +7,8 @@ public class UserResponse {
     private String fullName;
     private String role;
     private Boolean status;
+    
+    private Long organizationId;
+
+    private String organizationName;
 }
