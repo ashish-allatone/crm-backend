@@ -19,4 +19,6 @@ public class UserRequest {
     private String password;
     
     private Long organizationId;
+    
+    private Boolean allOrganizations;
 }

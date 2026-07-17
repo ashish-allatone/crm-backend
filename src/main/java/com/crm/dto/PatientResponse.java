@@ -50,4 +50,6 @@ public class PatientResponse {
 	private String tat;
 
 	private List<PatientTestResponse> tests;
+	
+	private Boolean hasAppointment;
 }

@@ -55,6 +55,9 @@ public class User {
     )
     private Set<Role> roles = new HashSet<>();
     
+    @Column(name = "all_organizations")
+    private Boolean allOrganizations = false;
+    
     @ManyToOne
     @JoinColumn(name = "organization_id")
     @JsonIgnoreProperties({"users"})

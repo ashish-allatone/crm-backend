@@ -2,6 +2,7 @@ package com.crm.controller.testresult;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,13 +43,14 @@ public class TestReportController {
 	        @RequestParam String reportName,
 	        @RequestParam MultipartFile file,
 	        @RequestParam String qcStatus,
-	        @RequestParam String uploadedBy
+	        @RequestParam String uploadedBy,
+	        Authentication authentication
 	) {
 	    return ResponseEntity.ok(
 	        ApiResponse.<TestReportItemResponse>builder()
 	            .success(true)
 	            .message("Report created successfully")
-	            .data(service.create(appointmentId, reportName, file, qcStatus, uploadedBy))
+	            .data(service.create(appointmentId, reportName, file, qcStatus, uploadedBy,authentication))
 	            .build()
 	    );
 	}
@@ -69,20 +71,57 @@ public class TestReportController {
 	// ✅ VIEW REPORT SCREEN
 	@GetMapping("/{appointmentId}")
 	@PreAuthorize("@permissionService.hasPermission(authentication, 'Test Report', 'VIEW')")
-	public ResponseEntity<ApiResponse<TestReportViewResponse>> get(@PathVariable Long appointmentId) {
+	public ResponseEntity<ApiResponse<TestReportViewResponse>> get(@PathVariable Long appointmentId,Authentication authentication) {
 
 		return ResponseEntity.ok(ApiResponse.<TestReportViewResponse>builder().success(true)
-				.message("Test report fetched").data(service.getByAppointment(appointmentId)).build());
+				.message("Test report fetched").data(service.getByAppointment(appointmentId,authentication)).build());
 	}
 
 	// ✅ UPDATE QC
 	@PutMapping("/qc/{reportId}")
 	@PreAuthorize("@permissionService.hasPermission(authentication, 'Test Report', 'EDIT')")
-	public ResponseEntity<ApiResponse<String>> updateQc(@PathVariable Long reportId, @RequestParam String status) {
+	public ResponseEntity<ApiResponse<String>> updateQc(@PathVariable Long reportId, @RequestParam String status,Authentication authentication) {
 
-		service.updateQc(reportId, status);
+		service.updateQc(reportId, status,authentication);
 
 		return ResponseEntity.ok(
 				ApiResponse.<String>builder().success(true).message("QC updated successfully").data(status).build());
+	}
+	
+	@PutMapping(value="/{reportId}", consumes = "multipart/form-data")
+	@PreAuthorize("@permissionService.hasPermission(authentication, 'Test Report', 'EDIT')")
+	public ResponseEntity<ApiResponse<TestReportItemResponse>> update(
+
+	        @PathVariable Long reportId,
+
+	        @RequestParam String reportName,
+
+	        @RequestParam(required = false) MultipartFile file,
+
+	        @RequestParam String qcStatus,
+
+	        @RequestParam String uploadedBy,
+
+	        Authentication authentication
+	) {
+
+	    return ResponseEntity.ok(
+
+	            ApiResponse.<TestReportItemResponse>builder()
+
+	                    .success(true)
+
+	                    .message("Report updated successfully")
+
+	                    .data(service.update(
+	                            reportId,
+	                            reportName,
+	                            file,
+	                            qcStatus,
+	                            uploadedBy,
+	                            authentication))
+
+	                    .build());
+
 	}
 }

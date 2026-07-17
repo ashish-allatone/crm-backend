@@ -54,19 +54,28 @@ public class UserService {
             user.setPassword(passwordEncoder.encode(req.getPassword()));
         }
         
-        Organization organization =
-                organizationRepository.findById(
-                        req.getOrganizationId()
-                )
-                .orElseThrow(
-                        () -> new RuntimeException(
-                                "Organization not found"
-                        )
-                );
+        if (Boolean.TRUE.equals(req.getAllOrganizations())) {
 
-        user.setOrganization(
-                organization
-        );
+            // User can access all organizations
+            user.setAllOrganizations(true);
+
+            // Default organization bhi save rahega
+            Organization organization =
+                    organizationRepository.findById(req.getOrganizationId())
+                            .orElseThrow(() -> new RuntimeException("Organization not found"));
+
+            user.setOrganization(organization);
+
+        } else {
+
+            user.setAllOrganizations(false);
+
+            Organization organization =
+                    organizationRepository.findById(req.getOrganizationId())
+                            .orElseThrow(() -> new RuntimeException("Organization not found"));
+
+            user.setOrganization(organization);
+        }
         // 🔥 ROLE LOGIC (IMPORTANT)
         Role role = roleRepository.findByNameIgnoreCase(req.getRoleName())
         	    .orElseThrow(() -> new RuntimeException("Role not found: " + req.getRoleName()));
@@ -106,19 +115,26 @@ public class UserService {
         roles.add(role);
         user.setRoles(roles); 
         
-        Organization organization =
-                organizationRepository.findById(
-                        req.getOrganizationId()
-                )
-                .orElseThrow(
-                        () -> new RuntimeException(
-                                "Organization not found"
-                        )
-                );
+        if (Boolean.TRUE.equals(req.getAllOrganizations())) {
 
-        user.setOrganization(
-                organization
-        );
+            user.setAllOrganizations(true);
+
+            Organization organization =
+                    organizationRepository.findById(req.getOrganizationId())
+                            .orElseThrow(() -> new RuntimeException("Organization not found"));
+
+            user.setOrganization(organization);
+
+        } else {
+
+            user.setAllOrganizations(false);
+
+            Organization organization =
+                    organizationRepository.findById(req.getOrganizationId())
+                            .orElseThrow(() -> new RuntimeException("Organization not found"));
+
+            user.setOrganization(organization);
+        }
 
         return userRepository.save(user);
     }

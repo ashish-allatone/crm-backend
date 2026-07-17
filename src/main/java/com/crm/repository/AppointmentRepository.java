@@ -65,4 +65,6 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             String applicationNumber
     );
     Page<Appointment> findByOrganizationId(Long organizationId, Pageable pageable);
+    
+    boolean existsByPatientId(Long patientId);
 }

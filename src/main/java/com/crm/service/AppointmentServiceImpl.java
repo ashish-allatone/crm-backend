@@ -22,10 +22,13 @@ import com.crm.entity.User;
 import com.crm.exception.ResourceNotFoundException;
 import com.crm.repository.AppointmentRepository;
 import com.crm.repository.DiagnosticCenterRepository;
+import com.crm.repository.InvoiceItemRepository;
 import com.crm.repository.OrganizationRepository;
 import com.crm.repository.PackagePriceRepository;
 import com.crm.repository.PatientRepository;
 import com.crm.repository.ServiceProviderRepository;
+import com.crm.repository.TestReportRepository;
+import com.crm.repository.TestResultRepository;
 import com.crm.repository.UserRepository;
 import com.crm.util.AppointmentMapper;
 
@@ -42,7 +45,10 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final ServiceProviderRepository spRepo;
     private final DiagnosticCenterRepository dcRepo;
     private final UserRepository userRepository;
-    
+    private final AccessService accessService;
+    private final TestReportRepository testReportRepository;
+    private final TestResultRepository testResultRepository;
+    private final InvoiceItemRepository invoiceItemRepository;
     
     
     // ✅ CREATE APPOINTMENT
@@ -60,7 +66,14 @@ public class AppointmentServiceImpl implements AppointmentService {
 //            sp = spRepo.findById(req.getServiceProviderId())
 //                    .orElseThrow(() -> new ResourceNotFoundException("Service Provider not found"));
 //        }
+        
+        if (repo.existsByPatientId(req.getPatientId())) {
+            throw new RuntimeException(
+                "Patient appointment already done earlier."
+            );
+        }
         DiagnosticCenter dc = null;
+        
 
         if (req.getDiagnosticCenterId() != null) {
 
@@ -284,6 +297,98 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
     
     @Override
+    public Page<AppointmentListResponse> getTestModuleAppointments(
+            int page,
+            int size,
+            String search,
+            String type,
+            Long organizationId,
+            Authentication authentication) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        LocalDate today = LocalDate.now();
+
+        User user = accessService.getLoggedInUser(authentication);
+
+        Page<Appointment> appointmentPage;
+
+        if ("TODAY".equalsIgnoreCase(type)) {
+
+            appointmentPage =
+                    repo.findTodayAppointmentsPage(
+                            today,
+                            pageable);
+
+        } else if ("UPCOMING".equalsIgnoreCase(type)) {
+
+            appointmentPage =
+                    repo.findUpcomingAppointmentsPage(
+                            today,
+                            pageable);
+
+        } else {
+
+            if (accessService.canAccessAllTestModules(user)) {
+
+                if (organizationId != null) {
+
+                    appointmentPage =
+                            repo.findByOrganizationId(
+                                    organizationId,
+                                    pageable);
+
+                } else {
+
+                    appointmentPage =
+                            repo.findAll(pageable);
+                }
+
+            } else {
+
+                accessService.validateOrganization(user);
+
+                appointmentPage =
+                        repo.findByOrganizationId(
+                                user.getOrganization().getId(),
+                                pageable);
+            }
+        }
+
+        return appointmentPage.map(a -> {
+
+            AppointmentListResponse res =
+                    AppointmentMapper.toListResponse(a);
+
+            List<PackagePrice> prices =
+                    packagePriceRepo.findByPatientId(
+                            a.getPatient().getId());
+
+            double total =
+                    prices.stream()
+                            .mapToDouble(p -> {
+
+                                double price =
+                                        p.getPrice() != null
+                                                ? p.getPrice()
+                                                : 0;
+
+                                double rate =
+                                        p.getCurrency() != null
+                                                ? p.getCurrency().getRateToInr()
+                                                : 1;
+
+                                return price * rate;
+
+                            }).sum();
+
+            res.setPackageAmount(total);
+
+            return res;
+        });
+    }
+    
+    @Override
     public AppointmentResponse getById(Long id) {
 
         System.out.println("🔥 CALLING findByIdWithTests");
@@ -295,6 +400,46 @@ public class AppointmentServiceImpl implements AppointmentService {
             (a.getPatient().getTests() != null ? a.getPatient().getTests().size() : "NULL"));
 
         return AppointmentMapper.toResponse(a);
+    }
+    
+    @Override
+    public void delete(Long id, Authentication authentication) {
+
+        Appointment appointment = repo.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Appointment not found"));
+
+        User user = accessService.getLoggedInUser(authentication);
+
+        // Admin sab delete kar sakta hai
+        if (accessService.isAdmin(user)) {
+        	repo.delete(appointment);
+            return;
+        }
+
+        // Normal User sirf apni organization ka appointment delete kar sakta hai
+        accessService.validateOrganization(user);
+
+        if (!appointment.getOrganization().getId()
+                .equals(user.getOrganization().getId())) {
+
+            throw new RuntimeException(
+                    "You are not allowed to delete this appointment");
+        }
+
+        // allOrganizations user delete nahi kar sakta
+        if (Boolean.TRUE.equals(user.getAllOrganizations())) {
+
+            throw new RuntimeException(
+                    "You are not allowed to delete appointments");
+        }
+        testReportRepository.deleteByAppointmentId(id);
+
+        testResultRepository.deleteByAppointmentId(id);
+
+        invoiceItemRepository.deleteByAppointmentId(id);
+
+        repo.delete(appointment);
     }
     
 }

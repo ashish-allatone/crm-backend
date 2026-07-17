@@ -11,4 +11,5 @@ public class UserResponse {
     private Long organizationId;
 
     private String organizationName;
+    private Boolean allOrganizations;
 }

@@ -2,9 +2,11 @@ package com.crm.controller.appointment;
 
 import java.util.List;
 
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -108,5 +110,54 @@ public class AppointmentController {
 	            .message("Appointment fetched")
 	            .data(service.getById(id))
 	            .build());
+	}
+	
+	@GetMapping("/test-module")
+	@PreAuthorize(
+	    "@permissionService.hasPermission(authentication,'Test Result','VIEW') || " +
+	    "@permissionService.hasPermission(authentication,'Test Report','VIEW')"
+	)
+	public ResponseEntity<ApiResponse<Page<AppointmentListResponse>>> getTestModuleAppointments(
+
+	        @RequestParam(defaultValue = "0") int page,
+	        @RequestParam(defaultValue = "10") int size,
+	        @RequestParam(required = false) String search,
+	        @RequestParam(required = false) String type,
+	        @RequestParam(required = false) Long organizationId,
+	        Authentication authentication) {
+
+	    return ResponseEntity.ok(
+
+	            ApiResponse.<Page<AppointmentListResponse>>builder()
+
+	                    .success(true)
+
+	                    .message("Appointments fetched successfully")
+
+	                    .data(service.getTestModuleAppointments(
+	                            page,
+	                            size,
+	                            search,
+	                            type,
+	                            organizationId,
+	                            authentication))
+
+	                    .build());
+	}
+	
+	@DeleteMapping("/{id}")
+	@PreAuthorize("@permissionService.hasPermission(authentication, 'Appointment', 'EDIT')")
+	public ResponseEntity<ApiResponse<String>> delete(
+	        @PathVariable Long id,
+	        Authentication authentication) {
+
+	    service.delete(id, authentication);
+
+	    return ResponseEntity.ok(
+	            ApiResponse.<String>builder()
+	                    .success(true)
+	                    .message("Appointment deleted successfully")
+	                    .build()
+	    );
 	}
 }

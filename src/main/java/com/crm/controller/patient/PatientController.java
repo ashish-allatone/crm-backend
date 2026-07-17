@@ -93,13 +93,20 @@ public class PatientController {
 
     // ✅ DELETE
     @DeleteMapping("/{id}")
-    public ResponseEntity<ApiResponse<String>> delete(@PathVariable Long id) {
-        service.delete(id);
-        return ResponseEntity.ok(ApiResponse.<String>builder()
-                .success(true)
-                .message("Patient deleted successfully")
-                .data("Deleted")
-                .build());
+    @PreAuthorize("@permissionService.hasPermission(authentication, 'Patients', 'EDIT')")
+    public ResponseEntity<ApiResponse<String>> delete(
+            @PathVariable Long id,
+            Authentication authentication) {
+
+        service.delete(id, authentication);
+
+        return ResponseEntity.ok(
+                ApiResponse.<String>builder()
+                        .success(true)
+                        .message("Patient deleted successfully")
+                        .data("Deleted")
+                        .build()
+        );
     }
 //    @PreAuthorize("@permissionService.hasPermission(authentication, 'Patients', 'VIEW')")
 //    @GetMapping

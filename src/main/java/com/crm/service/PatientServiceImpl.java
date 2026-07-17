@@ -23,6 +23,7 @@ import com.crm.entity.PatientTest;
 import com.crm.entity.Test;
 import com.crm.entity.User;
 import com.crm.exception.ResourceNotFoundException;
+import com.crm.repository.AppointmentRepository;
 import com.crm.repository.InsuranceRepository;
 import com.crm.repository.OrganizationRepository;
 import com.crm.repository.PatientRepository;
@@ -41,6 +42,8 @@ public class PatientServiceImpl implements PatientService {
 	private final OrganizationRepository orgRepo;
 	private final InsuranceRepository insRepo;
 	private final UserRepository userRepository;
+	private final AccessService accessService;
+	private final AppointmentRepository appointmentRepository;
 
 	@Override
 	public PatientResponse create(PatientRequest request , Authentication authentication) {
@@ -189,11 +192,25 @@ public class PatientServiceImpl implements PatientService {
 	}
 
 	@Override
-	public void delete(Long id) {
-		if (!patientRepo.existsById(id)) {
-			throw new ResourceNotFoundException("Patient not found");
-		}
-		patientRepo.deleteById(id);
+	public void delete(Long id, Authentication authentication) {
+
+	    Patient patient = patientRepo.findById(id)
+	            .orElseThrow(() ->
+	                    new ResourceNotFoundException("Patient not found"));
+
+	    User user = accessService.getLoggedInUser(authentication);
+
+	    if (!accessService.isAdmin(user)) {
+	        throw new RuntimeException("Only Admin can delete patient");
+	    }
+
+	    if (appointmentRepository.existsByPatientId(id)) {
+	        throw new RuntimeException(
+	                "Patient cannot be deleted because appointments exist."
+	        );
+	    }
+
+	    patientRepo.delete(patient);
 	}
 
 	// ================= HELPER METHODS =================
@@ -379,6 +396,10 @@ public class PatientServiceImpl implements PatientService {
 	    Appointment latest = (p.getAppointments() != null && !p.getAppointments().isEmpty())
 	            ? p.getAppointments().stream().reduce((first, second) -> second).orElse(null)
 	            : null;
+	    
+	    boolean hasAppointment =
+	            p.getAppointments() != null &&
+	            !p.getAppointments().isEmpty();
 
 	    // ✅ REGISTERED
 	    String registered = p.getCreatedAt() != null 
@@ -464,6 +485,7 @@ public class PatientServiceImpl implements PatientService {
 	            .diagnosticCenterName(diagnosticCenterName)
 	            .registered(registered)
 	            .tat(tat)
+	            .hasAppointment(hasAppointment)
 
 	            .build();
 	}

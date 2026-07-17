@@ -19,7 +19,7 @@ public interface PatientService {
 
     List<PatientResponse> getAll();
 
-    void delete(Long id);
+    void delete(Long id, Authentication authentication);
     
     Page<PatientResponse> getPatients(
             int page,

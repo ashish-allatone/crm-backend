@@ -31,4 +31,20 @@ public interface AppointmentService {
     
     AppointmentResponse getById(Long id);
     
+    Page<AppointmentListResponse> getTestModuleAppointments(
+
+            int page,
+
+            int size,
+
+            String search,
+
+            String type,
+
+            Long organizationId,
+
+            Authentication authentication);
+    
+    void delete(Long id, Authentication authentication);
+    
 }

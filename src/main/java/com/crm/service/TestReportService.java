@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -12,6 +13,7 @@ import com.crm.dto.TestReportViewResponse;
 import com.crm.entity.Appointment;
 import com.crm.entity.Patient;
 import com.crm.entity.TestReport;
+import com.crm.entity.User;
 import com.crm.repository.AppointmentRepository;
 import com.crm.repository.TestReportRepository;
 
@@ -23,6 +25,7 @@ public class TestReportService {
 
     private final TestReportRepository repo;
     private final AppointmentRepository appointmentRepo;
+    private final AccessService accessService;
 
     // ✅ CREATE REPORT
 //    public TestReportItemResponse create(TestReportRequest req) {
@@ -41,116 +44,118 @@ public class TestReportService {
 //
 //        return mapItem(saved);
 //    }
-    public TestReportItemResponse create(Long appointmentId, String reportName, MultipartFile file,String qcStatus,
-            String uploadedBy) {
+    public TestReportItemResponse create(Long appointmentId,
+            String reportName,
+            MultipartFile file,
+            String qcStatus,
+            String uploadedBy,
+            Authentication authentication) {
 
-        Appointment appointment = appointmentRepo.findById(appointmentId)
-                .orElseThrow(() -> new RuntimeException("Appointment not found"));
+Appointment appointment = appointmentRepo.findById(appointmentId)
+.orElseThrow(() -> new RuntimeException("Appointment not found"));
 
-        try {
-            TestReport report = new TestReport();
-            report.setAppointment(appointment);
-            report.setReportName(reportName);
+User user = accessService.getLoggedInUser(authentication);
 
-            // 🔥 FILE STORE
-            report.setFileData(file.getBytes());
-            report.setFileName(file.getOriginalFilename());
-            report.setFileType(file.getContentType());
+if (!accessService.isAdmin(user)
+        && Boolean.TRUE.equals(user.getAllOrganizations())) {
 
-            report.setQcStatus(qcStatus);      // ✅ use frontend value
-            report.setUploadedBy(uploadedBy);  // ✅ save MyLabs team
-            report.setUploadedAt(LocalDateTime.now());
+    throw new RuntimeException(
+        "You are not allowed to upload test reports."
+    );
+}
 
-//            return mapItem(repo.save(report));
-            TestReport savedReport = repo.save(report);
+// Admin kisi bhi organization me upload kar sakta hai
+// Non-admin sirf apni organization me
+if (!accessService.isAdmin(user)) {
 
-//            appointment.setTpaStatus(
-//                "REPORT_UPLOADED"
-//            );
-//            
-//            appointment.setHiStatus("UNDER_REVIEW");
-//
-//            appointment.setReportUploadDate(
-//                LocalDate.now()
-//            );
-//
-//            appointmentRepo.save(appointment);
-         // ✅ REPORT UPLOADED
-            appointment.setTpaStatus(
-                "REPORT_UPLOADED"
-            );
+accessService.validateOrganization(user);
 
-            appointment.setReportUploadDate(
-                LocalDate.now()
-            );
+if (!appointment.getOrganization().getId()
+.equals(user.getOrganization().getId())) {
 
-            // ✅ QC APPROVED AT UPLOAD TIME
-            if ("APPROVED".equalsIgnoreCase(qcStatus)) {
+throw new RuntimeException(
+"You are not allowed to upload reports for another organization."
+);
+}
+}
 
-                appointment.setTpaStatus(
-                    "COMPLETED"
-                );
+try {
 
-                appointment.setHiStatus(
-                    "ACCEPTED"
-                );
+TestReport report = new TestReport();
+report.setAppointment(appointment);
+report.setReportName(reportName);
 
-                appointment.setMedicalCompleteDate(
-                    LocalDate.now()
-                );
-            }
+report.setFileData(file.getBytes());
+report.setFileName(file.getOriginalFilename());
+report.setFileType(file.getContentType());
 
-            // ✅ QC RECHECK
-            else if ("RECHECK".equalsIgnoreCase(qcStatus)) {
+report.setQcStatus(qcStatus);
+report.setUploadedBy(uploadedBy);
+report.setUploadedAt(LocalDateTime.now());
 
-                appointment.setTpaStatus(
-                    "QC_RECHECK"
-                );
+TestReport savedReport = repo.save(report);
 
-                appointment.setHiStatus(
-                    "PENDING"
-                );
-            }
+appointment.setTpaStatus("REPORT_UPLOADED");
+appointment.setReportUploadDate(LocalDate.now());
 
-            // ✅ QC REJECTED
-            else if ("REJECTED".equalsIgnoreCase(qcStatus)) {
+if ("APPROVED".equalsIgnoreCase(qcStatus)) {
 
-                appointment.setTpaStatus(
-                    "QC_REJECTED"
-                );
+appointment.setTpaStatus("COMPLETED");
+appointment.setHiStatus("ACCEPTED");
+appointment.setMedicalCompleteDate(LocalDate.now());
 
-                appointment.setHiStatus(
-                    "REJECTED"
-                );
-            }
+} else if ("RECHECK".equalsIgnoreCase(qcStatus)) {
 
-            // ✅ DEFAULT
-            else {
+appointment.setTpaStatus("QC_RECHECK");
+appointment.setHiStatus("PENDING");
 
-                appointment.setHiStatus(
-                    "UNDER_REVIEW"
-                );
-            }
+} else if ("REJECTED".equalsIgnoreCase(qcStatus)) {
 
-            appointmentRepo.save(appointment);
+appointment.setTpaStatus("QC_REJECTED");
+appointment.setHiStatus("REJECTED");
 
-            return mapItem(savedReport);
+} else {
 
-        } catch (Exception e) {
-            throw new RuntimeException("File upload failed");
-        }
-    }
+appointment.setHiStatus("UNDER_REVIEW");
+}
+
+appointmentRepo.save(appointment);
+
+return mapItem(savedReport);
+
+} catch (Exception e) {
+
+throw new RuntimeException("File upload failed");
+}
+}
 
     // ✅ GET REPORT SCREEN
-    public TestReportViewResponse getByAppointment(Long appointmentId) {
+    public TestReportViewResponse getByAppointment(Long appointmentId,
+            Authentication authentication) {
 
-        Appointment a = appointmentRepo.findById(appointmentId)
-                .orElseThrow(() -> new RuntimeException("Appointment not found"));
+Appointment appointment = appointmentRepo.findById(appointmentId)
+.orElseThrow(() -> new RuntimeException("Appointment not found"));
 
-        List<TestReport> reports = repo.findByAppointmentId(appointmentId);
+User user = accessService.getLoggedInUser(authentication);
 
-        return mapView(a, reports);
-    }
+// Admin + allOrganizations user sab dekh sakte hain
+if (!accessService.canAccessAllTestModules(user)) {
+
+accessService.validateOrganization(user);
+
+if (!appointment.getOrganization().getId()
+.equals(user.getOrganization().getId())) {
+
+throw new RuntimeException(
+"You are not allowed to view another organization's reports."
+);
+}
+}
+
+List<TestReport> reports = repo.findByAppointmentId(appointmentId);
+
+return mapView(appointment, reports);
+}
 
     // ✅ UPDATE QC
 //    public void updateQc(Long reportId, String status) {
@@ -198,54 +203,151 @@ public class TestReportService {
 //        repo.save(report);
 //    }
     
-    public void updateQc(Long reportId, String status) {
+    public void updateQc(Long reportId,
+            String status,
+            Authentication authentication) {
+
+TestReport report = repo.findById(reportId)
+   .orElseThrow(() -> new RuntimeException("Report not found"));
+
+User user = accessService.getLoggedInUser(authentication);
+
+// Sirf Admin ya allOrganizations user QC update kar sakta hai
+if (!accessService.canUpdateQc(user)) {
+
+throw new RuntimeException(
+       "You are not allowed to update QC status."
+);
+}
+
+report.setQcStatus(status);
+
+Appointment appointment = report.getAppointment();
+
+if ("APPROVED".equalsIgnoreCase(status)) {
+
+appointment.setTpaStatus("COMPLETED");
+appointment.setHiStatus("ACCEPTED");
+appointment.setMedicalCompleteDate(LocalDate.now());
+
+} else if ("RECHECK".equalsIgnoreCase(status)) {
+
+appointment.setTpaStatus("QC_RECHECK");
+appointment.setHiStatus("PENDING");
+
+} else if ("REJECTED".equalsIgnoreCase(status)) {
+
+appointment.setTpaStatus("QC_REJECTED");
+appointment.setHiStatus("REJECTED");
+
+} else {
+
+appointment.setTpaStatus("REPORT_UPLOADED");
+appointment.setHiStatus("PENDING");
+}
+
+appointmentRepo.save(appointment);
+
+repo.save(report);
+
+
+}    
+    
+    public TestReportItemResponse update(
+            Long reportId,
+            String reportName,
+            MultipartFile file,
+            String qcStatus,
+            String uploadedBy,
+            Authentication authentication) {
 
         TestReport report = repo.findById(reportId)
                 .orElseThrow(() -> new RuntimeException("Report not found"));
 
-        report.setQcStatus(status);
+        User user = accessService.getLoggedInUser(authentication);
 
         Appointment appointment = report.getAppointment();
 
-        // ✅ APPROVED
-        if ("APPROVED".equalsIgnoreCase(status)) {
+        // ==========================
+        // ADMIN
+        // ==========================
+        if (accessService.isAdmin(user)) {
+
+            report.setReportName(reportName);
+
+            if (file != null && !file.isEmpty()) {
+
+                try {
+
+                    report.setFileData(file.getBytes());
+                    report.setFileName(file.getOriginalFilename());
+                    report.setFileType(file.getContentType());
+
+                } catch (Exception e) {
+
+                    throw new RuntimeException("File update failed");
+                }
+            }
+
+            report.setUploadedBy(uploadedBy);
+            report.setQcStatus(qcStatus);
+
+        }
+
+        // ==========================
+        // USER + ALL ORGANIZATION
+        // ==========================
+        else if (accessService.canUpdateQc(user)) {
+
+            report.setUploadedBy(uploadedBy);
+            report.setQcStatus(qcStatus);
+
+        }
+
+        // ==========================
+        // NORMAL USER
+        // ==========================
+        else {
+
+            throw new RuntimeException(
+                    "You are not allowed to update this report.");
+        }
+
+        // ==========================
+        // Appointment Status Update
+        // ==========================
+
+        if ("APPROVED".equalsIgnoreCase(report.getQcStatus())) {
 
             appointment.setTpaStatus("COMPLETED");
-
             appointment.setHiStatus("ACCEPTED");
+            appointment.setMedicalCompleteDate(LocalDate.now());
 
-            appointment.setMedicalCompleteDate(
-                    LocalDate.now()
-            );
         }
 
-        // ✅ RECHECK
-        else if ("RECHECK".equalsIgnoreCase(status)) {
+        else if ("RECHECK".equalsIgnoreCase(report.getQcStatus())) {
 
             appointment.setTpaStatus("QC_RECHECK");
-
             appointment.setHiStatus("PENDING");
+
         }
 
-        // ✅ REJECTED
-        else if ("REJECTED".equalsIgnoreCase(status)) {
+        else if ("REJECTED".equalsIgnoreCase(report.getQcStatus())) {
 
             appointment.setTpaStatus("QC_REJECTED");
-
             appointment.setHiStatus("REJECTED");
+
         }
 
-        // ✅ PENDING
         else {
 
             appointment.setTpaStatus("REPORT_UPLOADED");
-
-            appointment.setHiStatus("PENDING");
+            appointment.setHiStatus("UNDER_REVIEW");
         }
 
         appointmentRepo.save(appointment);
 
-        repo.save(report);
+        return mapItem(repo.save(report));
     }
 
     // ================= MAPPER =================
