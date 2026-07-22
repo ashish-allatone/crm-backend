@@ -1,6 +1,7 @@
 package com.crm.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -17,5 +18,9 @@ public interface TestReportRepository extends JpaRepository<TestReport, Long> {
     @Transactional
     @Query("delete from TestReport t where t.appointment.id = :appointmentId")
     void deleteByAppointmentId(Long appointmentId);
+    
+    boolean existsByAppointmentId(Long appointmentId);
+
+    Optional<TestReport> findTopByAppointmentIdOrderByUploadedAtDesc(Long appointmentId);
 }
 

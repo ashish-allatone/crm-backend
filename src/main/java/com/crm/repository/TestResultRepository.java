@@ -20,4 +20,6 @@ public interface TestResultRepository extends JpaRepository<TestResult, Long> {
     @Query("delete from TestResult t where t.appointment.id = :appointmentId")
     void deleteByAppointmentId(Long appointmentId);
     
+    boolean existsByAppointmentId(Long appointmentId);
+    
 }
