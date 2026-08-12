@@ -102,13 +102,15 @@ public class SecurityConfig {
                   .requestMatchers("/crm/users").permitAll()  // register
 //                  .requestMatchers("/crm/dc/**").permitAll()
 //                  .requestMatchers("/crm/tpa/**").permitAll()
+                  
 
             	    // ✅ Swagger
             	    .requestMatchers(
             	        "/swagger-ui/**",
             	        "/v3/api-docs/**",
             	        "/crm/v3/api-docs/**",
-            	        "/swagger-ui.html"
+            	        "/swagger-ui.html",
+            	        "/crm-api/v3/api-docs"
             	    ).permitAll()
 
             	    // ✅ Protected APIs

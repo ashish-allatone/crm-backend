@@ -19,6 +19,7 @@ import com.crm.entity.Organization;
 import com.crm.entity.PackagePrice;
 import com.crm.entity.Patient;
 import com.crm.entity.User;
+import com.crm.enums.AppointmentOutcome;
 import com.crm.exception.ResourceNotFoundException;
 import com.crm.repository.AppointmentRepository;
 import com.crm.repository.DiagnosticCenterRepository;
@@ -221,12 +222,90 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         Page<Appointment> appointmentPage;
 
+//        if ("TODAY".equalsIgnoreCase(type)) {
+//            appointmentPage = repo.findTodayAppointmentsPage(today, pageable);
+//        } 
+//        else if ("UPCOMING".equalsIgnoreCase(type)) {
+//            appointmentPage = repo.findUpcomingAppointmentsPage(today, pageable);
+//        } 
+        
         if ("TODAY".equalsIgnoreCase(type)) {
-            appointmentPage = repo.findTodayAppointmentsPage(today, pageable);
-        } 
+
+            if (isAdmin) {
+
+                if (organizationId != null) {
+
+                    appointmentPage = repo.findByOrganizationIdAndVisitDate(
+                            organizationId,
+                            today,
+                            pageable
+                    );
+
+                } else {
+
+                    appointmentPage = repo.findTodayAppointmentsPage(
+                            today,
+                            pageable
+                    );
+                }
+
+            } else {
+
+                if (user.getOrganization() == null) {
+                    throw new RuntimeException(
+                            "Organization not assigned to user"
+                    );
+                }
+
+                appointmentPage = repo.findByOrganizationIdAndVisitDate(
+                        user.getOrganization().getId(),
+                        today,
+                        pageable
+                );
+            }
+
+        }
         else if ("UPCOMING".equalsIgnoreCase(type)) {
-            appointmentPage = repo.findUpcomingAppointmentsPage(today, pageable);
-        } 
+
+            if (isAdmin) {
+
+                if (organizationId != null) {
+
+                    appointmentPage =
+                            repo.findByOrganizationIdAndVisitDateAfter(
+                                    organizationId,
+                                    today,
+                                    pageable
+                            );
+
+                } else {
+
+                    appointmentPage =
+                            repo.findUpcomingAppointmentsPage(
+                                    today,
+                                    pageable
+                            );
+                }
+
+            } else {
+
+                if (user.getOrganization() == null) {
+                    throw new RuntimeException(
+                            "Organization not assigned to user"
+                    );
+                }
+
+                appointmentPage =
+                        repo.findByOrganizationIdAndVisitDateAfter(
+                                user.getOrganization().getId(),
+                                today,
+                                pageable
+                        );
+            }
+
+        }
+        
+        
 //        else {
 //            if (organizationId != null) {
 //                appointmentPage = repo.findByOrganizationId(organizationId, pageable);
@@ -329,30 +408,61 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         } else {
 
-            if (accessService.canAccessAllTestModules(user)) {
+//            if (accessService.canAccessAllTestModules(user)) {
+//
+//                if (organizationId != null) {
+//
+//                    appointmentPage =
+//                            repo.findByOrganizationId(
+//                                    organizationId,
+//                                    pageable);
+//
+//                } else {
+//
+//                    appointmentPage =
+//                            repo.findAll(pageable);
+//                }
+//
+//            } else {
+//
+//                accessService.validateOrganization(user);
+//
+//                appointmentPage =
+//                        repo.findByOrganizationId(
+//                                user.getOrganization().getId(),
+//                                pageable);
+//            }
+        	if (accessService.canAccessAllTestModules(user)) {
 
-                if (organizationId != null) {
+        	    if (organizationId != null) {
 
-                    appointmentPage =
-                            repo.findByOrganizationId(
-                                    organizationId,
-                                    pageable);
+        	        appointmentPage =
+        	                repo.findByOrganizationIdAndAppointmentOutcome(
+        	                        organizationId,
+        	                        AppointmentOutcome.DONE,
+        	                        pageable
+        	                );
 
-                } else {
+        	    } else {
 
-                    appointmentPage =
-                            repo.findAll(pageable);
-                }
+        	        appointmentPage =
+        	                repo.findByAppointmentOutcome(
+        	                        AppointmentOutcome.DONE,
+        	                        pageable
+        	                );
+        	    }
 
-            } else {
+        	} else {
 
-                accessService.validateOrganization(user);
+        	    accessService.validateOrganization(user);
 
-                appointmentPage =
-                        repo.findByOrganizationId(
-                                user.getOrganization().getId(),
-                                pageable);
-            }
+        	    appointmentPage =
+        	            repo.findByOrganizationIdAndAppointmentOutcome(
+        	                    user.getOrganization().getId(),
+        	                    AppointmentOutcome.DONE,
+        	                    pageable
+        	            );
+        	}
         }
 
         return appointmentPage.map(a -> {
@@ -440,6 +550,134 @@ public class AppointmentServiceImpl implements AppointmentService {
         invoiceItemRepository.deleteByAppointmentId(id);
 
         repo.delete(appointment);
+    }
+    
+    private void validateAppointmentAccess(
+            Appointment appointment,
+            Authentication authentication) {
+
+        User user = accessService.getLoggedInUser(authentication);
+
+        if (accessService.isAdmin(user)) {
+            return;
+        }
+
+        accessService.validateOrganization(user);
+
+        if (appointment.getOrganization() == null
+                || !appointment.getOrganization().getId()
+                        .equals(user.getOrganization().getId())) {
+
+            throw new RuntimeException(
+                    "You are not allowed to modify this appointment."
+            );
+        }
+
+        if (Boolean.TRUE.equals(user.getAllOrganizations())) {
+
+            throw new RuntimeException(
+                    "You are not allowed to modify this appointment."
+            );
+        }
+    }
+    
+    @Override
+    public void markAppointmentDone(
+            Long id,
+            Authentication authentication) {
+
+        Appointment appointment = repo.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Appointment not found"));
+
+        validateAppointmentAccess(
+                appointment,
+                authentication
+        );
+
+        if (appointment.getAppointmentOutcome()
+                == AppointmentOutcome.DONE) {
+
+            throw new RuntimeException(
+                    "Appointment is already marked as done."
+            );
+        }
+
+        appointment.setAppointmentOutcome(
+                AppointmentOutcome.DONE
+        );
+
+        appointment.setStatus("COMPLETED");
+
+        repo.save(appointment);
+    }
+    
+    @Override
+    public void markAppointmentNotDone(
+            Long id,
+            Authentication authentication) {
+
+        Appointment appointment = repo.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Appointment not found"));
+
+        validateAppointmentAccess(
+                appointment,
+                authentication
+        );
+
+        appointment.setAppointmentOutcome(
+                AppointmentOutcome.NOT_DONE
+        );
+
+        repo.save(appointment);
+    }
+    
+    @Override
+    public AppointmentResponse reschedule(
+            Long id,
+            String visitDate,
+            String visitTime,
+            Authentication authentication) {
+
+        Appointment appointment = repo.findById(id)
+                .orElseThrow(() ->
+                        new RuntimeException("Appointment not found"));
+
+        validateAppointmentAccess(
+                appointment,
+                authentication
+        );
+
+        if (appointment.getAppointmentOutcome()
+                != AppointmentOutcome.NOT_DONE) {
+
+            throw new RuntimeException(
+                    "Only a not-done appointment can be rescheduled."
+            );
+        }
+
+        appointment.setVisitDate(
+                LocalDate.parse(visitDate)
+        );
+
+        appointment.setVisitTime(
+                visitTime != null && !visitTime.isBlank()
+                        ? LocalTime.parse(visitTime)
+                        : null
+        );
+
+        appointment.setVisitSlot(visitTime);
+
+        appointment.setAppointmentOutcome(null);
+
+        appointment.setIsRescheduled(true);
+
+        appointment.setStatus("BOOKED");
+
+        Appointment saved = repo.save(appointment);
+
+        return AppointmentMapper.toResponse(saved);
     }
     
 }

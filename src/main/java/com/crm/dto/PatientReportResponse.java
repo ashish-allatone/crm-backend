@@ -58,4 +58,8 @@ public class PatientReportResponse {
     private String currentStatus;
 
     private String tat;
+    
+    private String patientStatus;
+
+    private String cancellationReason;
 }

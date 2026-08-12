@@ -1,13 +1,13 @@
 package com.crm.util;
 
+import java.time.LocalDate;
+
 import com.crm.dto.PatientRequest;
 import com.crm.dto.PatientResponse;
 import com.crm.entity.Insurance;
 import com.crm.entity.Organization;
 import com.crm.entity.Patient;
-
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
+import com.crm.enums.PatientStatus;
 
 public class PatientMapper {
 
@@ -46,6 +46,7 @@ public class PatientMapper {
 
 	    p.setOrganization(org);
 	    p.setInsurance(ins);
+	    p.setStatus(PatientStatus.ACTIVE);
 
 	    return p;
 	}
@@ -94,6 +95,12 @@ public class PatientMapper {
                 )
                 .insuranceName(
                         p.getInsurance() != null ? p.getInsurance().getInsuranceName() : null
+                )
+                .lmNo(String.format("HNC%03d", p.getId()))
+                .status(
+                    p.getStatus() != null
+                        ? p.getStatus().name()
+                        : PatientStatus.ACTIVE.name()
                 )
 
                 .build();

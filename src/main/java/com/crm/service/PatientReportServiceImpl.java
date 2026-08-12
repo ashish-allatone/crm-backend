@@ -84,9 +84,13 @@ public class PatientReportServiceImpl implements PatientReportService {
         // ==========================
 
         else {
+        	
+        	accessService.validateOrganization(user);
 
-            Long organizationId =
-                    user.getOrganization().getId();
+//            Long organizationId =
+//                    user.getOrganization().getId();
+        	Long organizationId =
+                    accessService.getOrganizationId(user);
 
             if (search == null || search.isBlank()) {
 
@@ -216,7 +220,7 @@ public class PatientReportServiceImpl implements PatientReportService {
 
                  .patientId(patient.getId())
 
-                 .lmNo(String.valueOf(patient.getId()))
+                 .lmNo(String.format("HNC%03d", patient.getId()))
 
                  .proposalId(patient.getProposalId())
 
@@ -311,6 +315,14 @@ public class PatientReportServiceImpl implements PatientReportService {
                          getCurrentStatus(patient).name()
 
                  )
+                 .patientStatus(
+                	        patient.getStatus() != null
+                	                ? patient.getStatus().name()
+                	                : "ACTIVE"
+                	)
+                 .cancellationReason(
+                	        patient.getCancellationReason()
+                	)
 
                  .tat(tat)
 

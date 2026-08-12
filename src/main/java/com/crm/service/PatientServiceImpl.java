@@ -11,6 +11,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import com.crm.dpdp.service.DpdpIntegrationService;
+import com.crm.dto.CancelRegistrationRequest;
+import com.crm.dto.DpdpConsentRequest;
+import com.crm.dto.DpdpPrivacyNoticeResponse;
 import com.crm.dto.PatientRequest;
 import com.crm.dto.PatientResponse;
 import com.crm.dto.PatientTestRequest;
@@ -22,6 +26,7 @@ import com.crm.entity.Patient;
 import com.crm.entity.PatientTest;
 import com.crm.entity.Test;
 import com.crm.entity.User;
+import com.crm.enums.PatientStatus;
 import com.crm.exception.ResourceNotFoundException;
 import com.crm.repository.AppointmentRepository;
 import com.crm.repository.InsuranceRepository;
@@ -44,6 +49,7 @@ public class PatientServiceImpl implements PatientService {
 	private final UserRepository userRepository;
 	private final AccessService accessService;
 	private final AppointmentRepository appointmentRepository;
+	private final DpdpIntegrationService dpdpIntegrationService;
 
 	@Override
 	public PatientResponse create(PatientRequest request , Authentication authentication) {
@@ -60,6 +66,15 @@ public class PatientServiceImpl implements PatientService {
 		        );
 
 		Organization org;
+		
+		if (request.getTests() == null
+		        || request.getTests().isEmpty()) {
+
+		    throw new RuntimeException(
+		            "At least one test is required."
+		    );
+
+		}
 
 		if (isAdmin) {
 
@@ -76,6 +91,8 @@ public class PatientServiceImpl implements PatientService {
 		Insurance ins = getInsurance(request.getInsuranceId());
 
 		Patient patient = PatientMapper.toEntity(request, org, ins);
+		
+		patient.setStatus(PatientStatus.ACTIVE);
 
 //		List<PatientTest> testList = mapTests(request.getTests(), patient);
 		List<PatientTest> testList = mapTests(
@@ -88,6 +105,56 @@ public class PatientServiceImpl implements PatientService {
 		patient.setTests(testList);
 
 		Patient saved = patientRepo.save(patient);
+		
+		DpdpPrivacyNoticeResponse notice =
+		        dpdpIntegrationService.getLatestPrivacyNotice();
+
+		DpdpConsentRequest consent =
+		        new DpdpConsentRequest();
+
+		consent.setSourceApplication("CRM");
+
+		consent.setEntityType("PATIENT");
+
+		consent.setEntityId(saved.getId());
+
+		consent.setEntityName(saved.getPatientName());
+
+		consent.setEmail(saved.getEmail());
+
+		consent.setMobile(saved.getMobileNumber());
+
+//		consent.setPurposeId(1L);
+		consent.setPurposeCode(
+		        "PATIENT_REGISTRATION");
+
+		consent.setPrivacyNoticeVersion(
+		        notice.getVersion());
+		
+		consent.setPrivacyNoticeId(
+		        notice.getId());
+
+		consent.setPrivacyNoticeTitle(
+		        notice.getTitle());
+
+		consent.setPrivacyNoticePublishedAt(
+		        notice.getPublishedAt());
+
+		consent.setConsentMethod(
+		        "SYSTEM_API");
+
+		consent.setConsentSource(
+		        "CRM");
+
+		consent.setAcceptedBy(
+		        authentication.getName());
+
+		consent.setConsentGiven(true);
+
+		consent.setRemarks(
+		        "Consent captured during patient registration.");
+
+		dpdpIntegrationService.saveConsent(consent);
 
 		return mapResponse(saved);
 	}
@@ -108,6 +175,15 @@ public class PatientServiceImpl implements PatientService {
 	            .anyMatch(role ->
 	                    role.getName().equalsIgnoreCase("Admin")
 	            );
+	    
+	    if (request.getTests() == null
+	            || request.getTests().isEmpty()) {
+
+	        throw new RuntimeException(
+	                "At least one test is required."
+	        );
+
+	    }
 
 	    Organization org;
 
@@ -192,7 +268,15 @@ public class PatientServiceImpl implements PatientService {
 	}
 
 	@Override
-	public void delete(Long id, Authentication authentication) {
+	public void cancelRegistration(
+
+	        Long id,
+
+	        CancelRegistrationRequest request,
+
+	        Authentication authentication
+
+	) {
 
 	    Patient patient = patientRepo.findById(id)
 	            .orElseThrow(() ->
@@ -201,16 +285,34 @@ public class PatientServiceImpl implements PatientService {
 	    User user = accessService.getLoggedInUser(authentication);
 
 	    if (!accessService.isAdmin(user)) {
-	        throw new RuntimeException("Only Admin can delete patient");
+	        throw new RuntimeException("Only Admin can cancel patient");
 	    }
 
-	    if (appointmentRepository.existsByPatientId(id)) {
-	        throw new RuntimeException(
-	                "Patient cannot be deleted because appointments exist."
-	        );
-	    }
+//	    if (appointmentRepository.existsByPatientId(id)) {
+//	        throw new RuntimeException(
+//	                "Patient cannot be deleted because appointments exist."
+//	        );
+//	    }
 
-	    patientRepo.delete(patient);
+//	    patientRepo.delete(patient);
+//	    patient.setStatus(PatientStatus.REGISTRATION_CANCELLED);
+//	    patientRepo.save(patient);
+	    
+	    patient.setStatus(PatientStatus.REGISTRATION_CANCELLED);
+
+	    patient.setCancellationReason(
+	            request.getReason()
+	    );
+
+	    patient.setCancelledAt(
+	            LocalDateTime.now()
+	    );
+
+	    patient.setCancelledBy(
+	            user.getUsername()
+	    );
+
+	    patientRepo.save(patient);
 	}
 
 	// ================= HELPER METHODS =================
@@ -283,6 +385,14 @@ public class PatientServiceImpl implements PatientService {
 	        return List.of();
 
 	    return tests.stream().map(t -> {
+	    	
+	    	if (t.getTestId() == null) {
+
+	    	    throw new RuntimeException(
+	    	            "Please select a test."
+	    	    );
+
+	    	}
 
 	        Test test = testRepo.findById(t.getTestId())
 	                .orElseThrow(() ->
@@ -397,6 +507,8 @@ public class PatientServiceImpl implements PatientService {
 	            ? p.getAppointments().stream().reduce((first, second) -> second).orElse(null)
 	            : null;
 	    
+	    String lmNo = String.format("HNC%03d", p.getId());
+	    
 	    boolean hasAppointment =
 	            p.getAppointments() != null &&
 	            !p.getAppointments().isEmpty();
@@ -441,6 +553,7 @@ public class PatientServiceImpl implements PatientService {
 	    return PatientResponse.builder()
 	            .id(p.getId())
 	            .title(p.getTitle())
+	            .lmNo(lmNo)
 	            .patientName(p.getPatientName())
 	            .gender(p.getGender())
 
@@ -485,6 +598,25 @@ public class PatientServiceImpl implements PatientService {
 	            .diagnosticCenterName(diagnosticCenterName)
 	            .registered(registered)
 	            .tat(tat)
+	            .status(
+	                    p.getStatus() != null
+	                            ? p.getStatus().name()
+	                            : PatientStatus.ACTIVE.name()
+	            )
+
+	            .cancellationReason(
+	                    p.getCancellationReason()
+	            )
+
+	            .cancelledAt(
+	                    p.getCancelledAt() != null
+	                            ? p.getCancelledAt().toString()
+	                            : null
+	            )
+
+	            .cancelledBy(
+	                    p.getCancelledBy()
+	            )
 	            .hasAppointment(hasAppointment)
 
 	            .build();

@@ -160,4 +160,62 @@ public class AppointmentController {
 	                    .build()
 	    );
 	}
+	
+	@PutMapping("/{id}/done")
+	@PreAuthorize("@permissionService.hasPermission(authentication, 'Appointment', 'EDIT')")
+	public ResponseEntity<ApiResponse<String>> markAppointmentDone(
+	        @PathVariable Long id,
+	        Authentication authentication) {
+
+	    service.markAppointmentDone(id, authentication);
+
+	    return ResponseEntity.ok(
+	            ApiResponse.<String>builder()
+	                    .success(true)
+	                    .message("Appointment marked as successfully done")
+	                    .data("DONE")
+	                    .build()
+	    );
+	}
+	
+	@PutMapping("/{id}/not-done")
+	@PreAuthorize("@permissionService.hasPermission(authentication, 'Appointment', 'EDIT')")
+	public ResponseEntity<ApiResponse<String>> markAppointmentNotDone(
+	        @PathVariable Long id,
+	        Authentication authentication) {
+
+	    service.markAppointmentNotDone(id, authentication);
+
+	    return ResponseEntity.ok(
+	            ApiResponse.<String>builder()
+	                    .success(true)
+	                    .message("Appointment marked as not done")
+	                    .data("NOT_DONE")
+	                    .build()
+	    );
+	}
+	
+	@PutMapping("/{id}/reschedule")
+	@PreAuthorize("@permissionService.hasPermission(authentication, 'Appointment', 'EDIT')")
+	public ResponseEntity<ApiResponse<AppointmentResponse>> reschedule(
+	        @PathVariable Long id,
+	        @RequestParam String visitDate,
+	        @RequestParam String visitTime,
+	        Authentication authentication) {
+
+	    return ResponseEntity.ok(
+	            ApiResponse.<AppointmentResponse>builder()
+	                    .success(true)
+	                    .message("Appointment rescheduled successfully")
+	                    .data(
+	                            service.reschedule(
+	                                    id,
+	                                    visitDate,
+	                                    visitTime,
+	                                    authentication
+	                            )
+	                    )
+	                    .build()
+	    );
+	}
 }

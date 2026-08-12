@@ -47,4 +47,21 @@ public interface AppointmentService {
     
     void delete(Long id, Authentication authentication);
     
+    void markAppointmentDone(
+            Long id,
+            Authentication authentication
+    );
+
+    void markAppointmentNotDone(
+            Long id,
+            Authentication authentication
+    );
+    
+    AppointmentResponse reschedule(
+            Long id,
+            String visitDate,
+            String visitTime,
+            Authentication authentication
+    );
+    
 }

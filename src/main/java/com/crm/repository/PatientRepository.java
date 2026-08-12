@@ -24,6 +24,8 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
 
     // 🔍 Filter by insurance
     List<Patient> findByInsuranceId(Long insuranceId);
+    
+    
 
     // 🔍 Combined search (name + org)
     List<Patient> findByPatientNameContainingIgnoreCaseAndOrganizationId(
@@ -38,6 +40,7 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
                 LOWER(p.patientName) LIKE LOWER(CONCAT('%', :search, '%'))
                 OR LOWER(p.mobileNumber) LIKE LOWER(CONCAT('%', :search, '%'))
                 OR LOWER(p.email) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.proposalId) LIKE LOWER(CONCAT('%', :search, '%'))
                 OR LOWER(p.city) LIKE LOWER(CONCAT('%', :search, '%'))
                 OR LOWER(p.state) LIKE LOWER(CONCAT('%', :search, '%'))
                 OR LOWER(p.country) LIKE LOWER(CONCAT('%', :search, '%'))
@@ -60,6 +63,7 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
                 LOWER(p.patientName) LIKE LOWER(CONCAT('%', :search, '%'))
                 OR LOWER(p.mobileNumber) LIKE LOWER(CONCAT('%', :search, '%'))
                 OR LOWER(p.email) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.proposalId) LIKE LOWER(CONCAT('%', :search, '%'))
                 OR LOWER(p.city) LIKE LOWER(CONCAT('%', :search, '%'))
                 OR LOWER(p.state) LIKE LOWER(CONCAT('%', :search, '%'))
                 OR LOWER(p.country) LIKE LOWER(CONCAT('%', :search, '%'))
@@ -72,4 +76,6 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
             @Param("search") String search,
             Pageable pageable
     );
+    
+    long countByOrganizationId(Long organizationId);
 }

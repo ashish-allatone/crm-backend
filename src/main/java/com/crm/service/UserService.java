@@ -11,7 +11,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.crm.dpdp.service.DpdpIntegrationService;
 import com.crm.dto.ChangePasswordRequest;
+import com.crm.dto.DpdpConsentRequest;
+import com.crm.dto.DpdpPrivacyNoticeResponse;
 import com.crm.dto.UserRequest;
 import com.crm.entity.Organization;
 import com.crm.entity.Role;
@@ -22,6 +25,9 @@ import com.crm.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+
 @Service
 @RequiredArgsConstructor
 public class UserService {
@@ -31,6 +37,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final OrganizationRepository organizationRepository;
+    private final DpdpIntegrationService dpdpIntegrationService;
 
     public User createUser(UserRequest req) {
 
@@ -85,7 +92,63 @@ public class UserService {
         roles.add(role);
         user.setRoles(roles); 
 
-        return userRepository.save(user);
+        User saved = userRepository.save(user);
+        DpdpPrivacyNoticeResponse notice =
+                dpdpIntegrationService.getLatestPrivacyNotice();
+
+        DpdpConsentRequest consent =
+                new DpdpConsentRequest();
+
+        consent.setSourceApplication("CRM");
+
+        consent.setEntityType("USER");
+
+        consent.setEntityId(saved.getId());
+
+        consent.setEntityName(
+                saved.getFirstName() + " " + saved.getLastName());
+
+        consent.setEmail(saved.getEmail());
+
+        consent.setMobile(saved.getMobile());
+
+        consent.setPurposeCode(
+                "USER_REGISTRATION");
+
+        consent.setPrivacyNoticeVersion(
+                notice.getVersion());
+        
+        consent.setPrivacyNoticeId(
+                notice.getId());
+
+        consent.setPrivacyNoticeTitle(
+                notice.getTitle());
+
+        consent.setPrivacyNoticePublishedAt(
+                notice.getPublishedAt());
+
+        consent.setConsentMethod(
+                "SYSTEM_API");
+
+        consent.setConsentSource(
+                "CRM");
+
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+        String acceptedBy = authentication != null
+                ? authentication.getName()
+                : "SYSTEM";
+
+        consent.setAcceptedBy(acceptedBy);
+
+        consent.setConsentGiven(true);
+
+        consent.setRemarks(
+                "Consent captured during user registration.");
+
+        dpdpIntegrationService.saveConsent(consent);
+
+        return saved;
     }
 
     public List<User> getAllUsers() {

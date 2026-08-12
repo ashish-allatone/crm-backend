@@ -22,7 +22,12 @@ public class AppointmentListResponse {
     private String visitDate;
     
     private String status;
+    
+    private String appointmentOutcome;
+    
     private Double packageAmount;
     
     private String diagnosticCenterName;
+    
+    private String lmNo;
 }

@@ -14,6 +14,7 @@ import com.crm.entity.Appointment;
 import com.crm.entity.Patient;
 import com.crm.entity.TestReport;
 import com.crm.entity.User;
+import com.crm.enums.AppointmentOutcome;
 import com.crm.repository.AppointmentRepository;
 import com.crm.repository.TestReportRepository;
 
@@ -53,6 +54,14 @@ public class TestReportService {
 
 Appointment appointment = appointmentRepo.findById(appointmentId)
 .orElseThrow(() -> new RuntimeException("Appointment not found"));
+
+if (appointment.getAppointmentOutcome()
+        != AppointmentOutcome.DONE) {
+
+    throw new RuntimeException(
+            "Test report can only be uploaded for a successfully completed appointment."
+    );
+}
 
 User user = accessService.getLoggedInUser(authentication);
 
@@ -135,6 +144,14 @@ throw new RuntimeException("File upload failed");
 
 Appointment appointment = appointmentRepo.findById(appointmentId)
 .orElseThrow(() -> new RuntimeException("Appointment not found"));
+
+if (appointment.getAppointmentOutcome()
+        != AppointmentOutcome.DONE) {
+
+    throw new RuntimeException(
+            "Test report is available only for successfully completed appointments."
+    );
+}
 
 User user = accessService.getLoggedInUser(authentication);
 

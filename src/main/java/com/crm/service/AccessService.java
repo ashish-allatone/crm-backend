@@ -19,6 +19,14 @@ public class AccessService {
         return userRepository.findByUsername(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
     }
+    
+    public boolean canAccessAllOrganizations(User user) {
+
+        return isAdmin(user)
+                || Boolean.TRUE.equals(user.getAllOrganizations());
+
+    }
+
 
     // Admin check
     public boolean isAdmin(User user) {

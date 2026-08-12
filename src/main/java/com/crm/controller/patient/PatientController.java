@@ -5,7 +5,6 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,10 +15,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.crm.dto.ApiResponse;
+import com.crm.dto.CancelRegistrationRequest;
 import com.crm.dto.PatientRequest;
 import com.crm.dto.PatientResponse;
 import com.crm.service.PatientService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -92,22 +93,59 @@ public class PatientController {
     }
 
     // ✅ DELETE
-    @DeleteMapping("/{id}")
+//    @DeleteMapping("/{id}")
+//    @PreAuthorize("@permissionService.hasPermission(authentication, 'Patients', 'EDIT')")
+//    public ResponseEntity<ApiResponse<String>> delete(
+//            @PathVariable Long id,
+//            Authentication authentication) {
+//
+//        service.delete(id, authentication);
+//
+//        return ResponseEntity.ok(
+//                ApiResponse.<String>builder()
+//                        .success(true)
+//                        .message("Patient deleted successfully")
+//                        .data("Deleted")
+//                        .build()
+//        );
+//    }
+    
+    @PutMapping("/{id}/cancel-registration")
     @PreAuthorize("@permissionService.hasPermission(authentication, 'Patients', 'EDIT')")
-    public ResponseEntity<ApiResponse<String>> delete(
-            @PathVariable Long id,
-            Authentication authentication) {
+    public ResponseEntity<ApiResponse<String>> cancelRegistration(
 
-        service.delete(id, authentication);
+            @PathVariable Long id,
+
+            @Valid
+            @RequestBody CancelRegistrationRequest request,
+
+            Authentication authentication
+
+    ) {
+
+        service.cancelRegistration(
+                id,
+                request,
+                authentication
+        );
 
         return ResponseEntity.ok(
+
                 ApiResponse.<String>builder()
+
                         .success(true)
-                        .message("Patient deleted successfully")
-                        .data("Deleted")
+
+                        .message("Patient cancelled successfully.")
+
+                        .data("SUCCESS")
+
                         .build()
+
         );
+
     }
+    
+    
 //    @PreAuthorize("@permissionService.hasPermission(authentication, 'Patients', 'VIEW')")
 //    @GetMapping
 //    public ResponseEntity<?> getPatients(

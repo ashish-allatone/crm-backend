@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.security.core.Authentication;
 
+import com.crm.dto.CancelRegistrationRequest;
 import com.crm.dto.PatientRequest;
 import com.crm.dto.PatientResponse;
 
@@ -19,7 +20,12 @@ public interface PatientService {
 
     List<PatientResponse> getAll();
 
-    void delete(Long id, Authentication authentication);
+//    void delete(Long id, Authentication authentication);
+    void cancelRegistration(
+            Long id,
+            CancelRegistrationRequest request,
+            Authentication authentication
+    );
     
     Page<PatientResponse> getPatients(
             int page,

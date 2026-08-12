@@ -13,4 +13,5 @@ public class TestResultResponse {
     private String patientName;
 
     private List<TestResultItemResponse> results;
+    private String lmNo;
 }

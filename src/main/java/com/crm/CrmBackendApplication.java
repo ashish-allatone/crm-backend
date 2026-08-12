@@ -10,8 +10,8 @@ public class CrmBackendApplication {
 
 	public static void main(String[] args) {
 		SpringApplication.run(CrmBackendApplication.class, args);
-		System.out.println("Java Time = " + LocalDateTime.now());
-		System.out.println("Java Zone = " + java.time.ZoneId.systemDefault());
+//		System.out.println("Java Time = " + LocalDateTime.now());
+//		System.out.println("Java Zone = " + java.time.ZoneId.systemDefault());
 	}
 	
 

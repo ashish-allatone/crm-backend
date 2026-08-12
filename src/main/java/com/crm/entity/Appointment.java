@@ -4,7 +4,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
+import com.crm.enums.AppointmentOutcome;
+
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -49,6 +53,9 @@ public class Appointment {
     private LocalTime visitTime;
 
     private String status; // BOOKED / COMPLETED / CANCELLED
+    
+    @Enumerated(EnumType.STRING)
+    private AppointmentOutcome appointmentOutcome;
     
     private String mahsRequestId;
     private String tpaStatus;

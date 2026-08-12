@@ -51,8 +51,14 @@ public class SwaggerConfig {
 //                    new Server().url("https://uatdms.healncare.in/crm")
 //                ))
                 .servers(List.of(
-                	    new Server().url("https://uatdms.healncare.in/crm-api")
-                	))
+//                        new Server()
+//                                .url("http://localhost:9090")
+//                                .description("Local Server"),
+
+                        new Server()
+                                .url("https://uatdms.healncare.in/crm-api")
+                                .description("Production Server")
+                ))
 
                 .addSecurityItem(new SecurityRequirement().addList(securitySchemeName))
                 .components(new io.swagger.v3.oas.models.Components()

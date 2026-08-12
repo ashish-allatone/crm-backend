@@ -373,12 +373,11 @@ public class TpaCaseService {
     }
     
     public TpaCaseRegistrationResponse reschedule(
-            String applicationNumber,
             RescheduleRequest req
     ) {
 
         Appointment a = appointmentRepo
-                .findByApplicationNumber(applicationNumber)
+                .findByApplicationNumber(req.getApplicationNumber())
                 .orElseThrow(() -> new RuntimeException("Case not found"));
         
         if (req.getVisitDate() == null ||
@@ -410,7 +409,7 @@ public class TpaCaseService {
         return TpaCaseRegistrationResponse.builder()
                 .ResponseStatus("Success")
                 .ResponseMessage("Case Rescheduled Successfully")
-                .ProposalNo(applicationNumber)
+                .ProposalNo(req.getApplicationNumber())
                 .TPA_Code(a.getTpaCode())
                 .build();
     }

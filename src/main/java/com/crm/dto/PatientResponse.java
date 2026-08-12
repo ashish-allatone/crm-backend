@@ -52,4 +52,13 @@ public class PatientResponse {
 	private List<PatientTestResponse> tests;
 	
 	private Boolean hasAppointment;
+	
+	private String lmNo;
+	private String status;
+	
+	private String cancellationReason;
+
+	private String cancelledAt;
+
+	private String cancelledBy;
 }

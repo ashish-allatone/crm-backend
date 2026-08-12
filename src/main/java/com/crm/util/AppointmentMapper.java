@@ -16,6 +16,7 @@ public class AppointmentMapper {
 		return AppointmentListResponse.builder().appointmentId(a.getId())
 				
 				.patientId(a.getPatient().getId())
+				.lmNo(String.format("HNC%03d", a.getPatient().getId()))
 
 				.patientName(p.getPatientName()).mobile(p.getMobileNumber())
 
@@ -35,6 +36,12 @@ public class AppointmentMapper {
 				.insuranceName(p.getInsurance() != null ? p.getInsurance().getInsuranceName() : null)
 
 				.visitDate(a.getVisitDate() != null ? a.getVisitDate().toString() : null)
+				
+				.appointmentOutcome(
+				        a.getAppointmentOutcome() != null
+				                ? a.getAppointmentOutcome().name()
+				                : null
+				)
 
 				.build();
 	}
@@ -70,6 +77,8 @@ public class AppointmentMapper {
 
 	    return AppointmentResponse.builder()
 	            .id(a.getId())
+	            
+	            
 
 	            .patientName(a.getPatient().getPatientName())
 	            .organizationName(a.getOrganization().getOrganizationName())
@@ -85,6 +94,7 @@ public class AppointmentMapper {
 
 	            // 🔥 EXISTING
 	            .patientId(a.getPatient().getId())
+	            .lmNo(String.format("HNC%03d", a.getPatient().getId()))
 	            .organizationId(a.getOrganization().getId())
 //	            .serviceProviderId(
 //	                    a.getServiceProvider() != null ? a.getServiceProvider().getId() : null
@@ -114,6 +124,12 @@ public class AppointmentMapper {
 	                            .build())
 	                        .toList()
 	                    : List.of()
+	            )
+	            
+	            .appointmentOutcome(
+	                    a.getAppointmentOutcome() != null
+	                            ? a.getAppointmentOutcome().name()
+	                            : null
 	            )
 
 	            .build();

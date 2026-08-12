@@ -17,4 +17,6 @@ public class TestReportItemResponse {
 
     private String qcStatus;
     private String uploadedBy;
+    
+    private String lmNo;
 }

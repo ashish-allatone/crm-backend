@@ -45,13 +45,21 @@ public class TpaCaseController {
     }
     
  // ✅ RESCHEDULE API
-    @PutMapping("/reschedule/{applicationNumber}")
+//    @PutMapping("/reschedule/{applicationNumber}")
+//    public ResponseEntity<?> reschedule(
+//            @PathVariable String applicationNumber,
+//            @RequestBody RescheduleRequest req
+//    ) {
+//        return ResponseEntity.ok(
+//                service.reschedule(applicationNumber, req)
+//        );
+//    }
+    @PutMapping("/reschedule")
     public ResponseEntity<?> reschedule(
-            @PathVariable String applicationNumber,
             @RequestBody RescheduleRequest req
     ) {
         return ResponseEntity.ok(
-                service.reschedule(applicationNumber, req)
+                service.reschedule(req)
         );
     }
 }

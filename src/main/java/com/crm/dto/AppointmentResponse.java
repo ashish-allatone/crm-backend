@@ -19,7 +19,7 @@ public class AppointmentResponse {
 
     private String status;
     
-    
+    private String appointmentOutcome;
 
     // 🔥 ADD THESE (MANDATORY)
     private Long patientId;
@@ -36,4 +36,6 @@ public class AppointmentResponse {
     private String visitSlot;
 
     private String medicalAddress;
+    
+    private String lmNo;
 }
