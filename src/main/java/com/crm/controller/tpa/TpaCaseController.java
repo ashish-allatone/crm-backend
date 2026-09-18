@@ -54,7 +54,7 @@ public class TpaCaseController {
 //                service.reschedule(applicationNumber, req)
 //        );
 //    }
-    @PutMapping("/reschedule")
+    @PostMapping("/reschedule")
     public ResponseEntity<?> reschedule(
             @RequestBody RescheduleRequest req
     ) {

@@ -61,36 +61,85 @@ public class UserService {
             user.setPassword(passwordEncoder.encode(req.getPassword()));
         }
         
-        if (Boolean.TRUE.equals(req.getAllOrganizations())) {
+//        if (Boolean.TRUE.equals(req.getAllOrganizations())) {
+//
+//            // User can access all organizations
+//            user.setAllOrganizations(true);
+//
+//            // Default organization bhi save rahega
+//            Organization organization =
+//                    organizationRepository.findById(req.getOrganizationId())
+//                            .orElseThrow(() -> new RuntimeException("Organization not found"));
+//
+//            user.setOrganization(organization);
+//
+//        } else {
+//
+//            user.setAllOrganizations(false);
+//
+//            Organization organization =
+//                    organizationRepository.findById(req.getOrganizationId())
+//                            .orElseThrow(() -> new RuntimeException("Organization not found"));
+//
+//            user.setOrganization(organization);
+//        }
+//        // 🔥 ROLE LOGIC (IMPORTANT)
+//        Role role = roleRepository.findByNameIgnoreCase(req.getRoleName())
+//        	    .orElseThrow(() -> new RuntimeException("Role not found: " + req.getRoleName()));
+//
+////        user.setRoles(Set.of(role));
+//        Set<Role> roles = new HashSet<>();
+//        roles.add(role);
+//        user.setRoles(roles); 
+        
+     // =====================================================
+     // GET ROLE
+     // =====================================================
 
-            // User can access all organizations
-            user.setAllOrganizations(true);
+     Role role = roleRepository.findByNameIgnoreCase(req.getRoleName())
+             .orElseThrow(() ->
+                     new RuntimeException("Role not found: " + req.getRoleName()));
 
-            // Default organization bhi save rahega
-            Organization organization =
-                    organizationRepository.findById(req.getOrganizationId())
-                            .orElseThrow(() -> new RuntimeException("Organization not found"));
+     boolean isAdmin = role.getName().equalsIgnoreCase("Admin");
 
-            user.setOrganization(organization);
 
-        } else {
+     // =====================================================
+     // ORGANIZATION
+     // =====================================================
 
-            user.setAllOrganizations(false);
+     Organization organization =
+             organizationRepository.findById(req.getOrganizationId())
+                     .orElseThrow(() ->
+                             new RuntimeException("Organization not found"));
 
-            Organization organization =
-                    organizationRepository.findById(req.getOrganizationId())
-                            .orElseThrow(() -> new RuntimeException("Organization not found"));
+     user.setOrganization(organization);
 
-            user.setOrganization(organization);
-        }
-        // 🔥 ROLE LOGIC (IMPORTANT)
-        Role role = roleRepository.findByNameIgnoreCase(req.getRoleName())
-        	    .orElseThrow(() -> new RuntimeException("Role not found: " + req.getRoleName()));
 
-//        user.setRoles(Set.of(role));
-        Set<Role> roles = new HashSet<>();
-        roles.add(role);
-        user.setRoles(roles); 
+     // =====================================================
+     // ORGANIZATION ACCESS
+     // =====================================================
+
+     if (isAdmin) {
+
+         // Admin always gets all organizations
+         user.setAllOrganizations(true);
+
+     } else {
+
+         // Other roles depend on toggle
+         user.setAllOrganizations(
+                 Boolean.TRUE.equals(req.getAllOrganizations())
+         );
+     }
+
+
+     // =====================================================
+     // ROLE
+     // =====================================================
+
+     Set<Role> roles = new HashSet<>();
+     roles.add(role);
+     user.setRoles(roles);
 
         User saved = userRepository.save(user);
         DpdpPrivacyNoticeResponse notice =
@@ -170,34 +219,81 @@ public class UserService {
         user.setDob(req.getDob() != null ? LocalDate.parse(req.getDob()) : null);
 
         // Role update
-        Role role = roleRepository.findByNameIgnoreCase(req.getRoleName())
-        	    .orElseThrow(() -> new RuntimeException("Role not found: " + req.getRoleName()));
-
-//        user.setRoles(Set.of(role));
-        Set<Role> roles = new HashSet<>();
-        roles.add(role);
-        user.setRoles(roles); 
+//        Role role = roleRepository.findByNameIgnoreCase(req.getRoleName())
+//        	    .orElseThrow(() -> new RuntimeException("Role not found: " + req.getRoleName()));
+//
+////        user.setRoles(Set.of(role));
+//        Set<Role> roles = new HashSet<>();
+//        roles.add(role);
+//        user.setRoles(roles); 
+//        
+//        if (Boolean.TRUE.equals(req.getAllOrganizations())) {
+//
+//            user.setAllOrganizations(true);
+//
+//            Organization organization =
+//                    organizationRepository.findById(req.getOrganizationId())
+//                            .orElseThrow(() -> new RuntimeException("Organization not found"));
+//
+//            user.setOrganization(organization);
+//
+//        } else {
+//
+//            user.setAllOrganizations(false);
+//
+//            Organization organization =
+//                    organizationRepository.findById(req.getOrganizationId())
+//                            .orElseThrow(() -> new RuntimeException("Organization not found"));
+//
+//            user.setOrganization(organization);
+//        }
         
-        if (Boolean.TRUE.equals(req.getAllOrganizations())) {
+     // =====================================================
+     // GET ROLE
+     // =====================================================
 
-            user.setAllOrganizations(true);
+     Role role = roleRepository.findByNameIgnoreCase(req.getRoleName())
+             .orElseThrow(() ->
+                     new RuntimeException("Role not found: " + req.getRoleName()));
 
-            Organization organization =
-                    organizationRepository.findById(req.getOrganizationId())
-                            .orElseThrow(() -> new RuntimeException("Organization not found"));
+     boolean isAdmin = role.getName().equalsIgnoreCase("Admin");
 
-            user.setOrganization(organization);
 
-        } else {
+     // =====================================================
+     // ORGANIZATION
+     // =====================================================
 
-            user.setAllOrganizations(false);
+     Organization organization =
+             organizationRepository.findById(req.getOrganizationId())
+                     .orElseThrow(() ->
+                             new RuntimeException("Organization not found"));
 
-            Organization organization =
-                    organizationRepository.findById(req.getOrganizationId())
-                            .orElseThrow(() -> new RuntimeException("Organization not found"));
+     user.setOrganization(organization);
 
-            user.setOrganization(organization);
-        }
+
+     // =====================================================
+     // ORGANIZATION ACCESS
+     // =====================================================
+
+     if (isAdmin) {
+
+         user.setAllOrganizations(true);
+
+     } else {
+
+         user.setAllOrganizations(
+                 Boolean.TRUE.equals(req.getAllOrganizations())
+         );
+     }
+
+
+     // =====================================================
+     // ROLE
+     // =====================================================
+
+     Set<Role> roles = new HashSet<>();
+     roles.add(role);
+     user.setRoles(roles);
 
         return userRepository.save(user);
     }

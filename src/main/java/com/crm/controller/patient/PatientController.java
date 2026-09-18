@@ -57,14 +57,27 @@ public class PatientController {
     }
 
     // ✅ GET ALL
+//    @GetMapping("/all")
+//    @PreAuthorize("@permissionService.hasPermission(authentication, 'Patients', 'VIEW')")
+//    public ResponseEntity<ApiResponse<List<PatientResponse>>> getAll() {
+//        return ResponseEntity.ok(ApiResponse.<List<PatientResponse>>builder()
+//                .success(true)
+//                .message("Patient list fetched")
+//                .data(service.getAll())
+//                .build());
+//    }
     @GetMapping("/all")
     @PreAuthorize("@permissionService.hasPermission(authentication, 'Patients', 'VIEW')")
-    public ResponseEntity<ApiResponse<List<PatientResponse>>> getAll() {
-        return ResponseEntity.ok(ApiResponse.<List<PatientResponse>>builder()
-                .success(true)
-                .message("Patient list fetched")
-                .data(service.getAll())
-                .build());
+    public ResponseEntity<ApiResponse<List<PatientResponse>>> getAll(
+            Authentication authentication
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.<List<PatientResponse>>builder()
+                        .success(true)
+                        .message("Patient list fetched")
+                        .data(service.getAll(authentication))
+                        .build()
+        );
     }
 
     // ✅ GET BY ID

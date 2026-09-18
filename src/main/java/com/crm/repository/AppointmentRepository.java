@@ -33,6 +33,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
            "WHERE a.visitDate > :date")
     List<Appointment> findUpcomingAppointments(LocalDate date);
     
+//    @Query("""
+//    	    SELECT a FROM Appointment a
+//    	    JOIN FETCH a.patient p
+//    	    LEFT JOIN FETCH a.organization o
+//    	    LEFT JOIN FETCH a.serviceProvider sp
+//    	    LEFT JOIN FETCH p.insurance i
+//    	    WHERE a.visitDate = :date
+//    	""")
+//    	Page<Appointment> findTodayAppointmentsPage(LocalDate date, Pageable pageable);
+    
     @Query("""
     	    SELECT a FROM Appointment a
     	    JOIN FETCH a.patient p
@@ -40,8 +50,28 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     	    LEFT JOIN FETCH a.serviceProvider sp
     	    LEFT JOIN FETCH p.insurance i
     	    WHERE a.visitDate = :date
+    	      AND (
+    	          a.appointmentOutcome IS NULL
+    	          OR a.appointmentOutcome <> :outcome
+    	      )
     	""")
-    	Page<Appointment> findTodayAppointmentsPage(LocalDate date, Pageable pageable);
+    	Page<Appointment> findTodayAppointmentsPage(
+    	        @Param("date") LocalDate date,
+    	        @Param("outcome") AppointmentOutcome outcome,
+    	        Pageable pageable
+    	);
+    
+    
+//    @Query("""
+//    	    SELECT a FROM Appointment a
+//    	    JOIN FETCH a.patient p
+//    	    LEFT JOIN FETCH a.organization o
+//    	    LEFT JOIN FETCH a.serviceProvider sp
+//    	    LEFT JOIN FETCH p.insurance i
+//    	    WHERE a.visitDate > :date
+//    	""")
+//    	Page<Appointment> findUpcomingAppointmentsPage(LocalDate date, Pageable pageable);
+    
     @Query("""
     	    SELECT a FROM Appointment a
     	    JOIN FETCH a.patient p
@@ -49,8 +79,18 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     	    LEFT JOIN FETCH a.serviceProvider sp
     	    LEFT JOIN FETCH p.insurance i
     	    WHERE a.visitDate > :date
+    	      AND (
+    	          a.appointmentOutcome IS NULL
+    	          OR a.appointmentOutcome <> :outcome
+    	      )
     	""")
-    	Page<Appointment> findUpcomingAppointmentsPage(LocalDate date, Pageable pageable);
+    	Page<Appointment> findUpcomingAppointmentsPage(
+    	        @Param("date") LocalDate date,
+    	        @Param("outcome") AppointmentOutcome outcome,
+    	        Pageable pageable
+    	);
+    
+    
     @Query("""
     	    SELECT DISTINCT a FROM Appointment a
     	    JOIN FETCH a.patient p
@@ -100,4 +140,146 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
          LocalDate visitDate,
          Pageable pageable
  );
+ 
+ @Query("""
+		    SELECT a FROM Appointment a
+		    WHERE a.appointmentOutcome IS NULL
+		       OR a.appointmentOutcome <> :outcome
+		""")
+		Page<Appointment> findAllExceptOutcome(
+		        @Param("outcome") AppointmentOutcome outcome,
+		        Pageable pageable
+		);
+ 
+ @Query("""
+		    SELECT a FROM Appointment a
+		    WHERE a.organization.id = :organizationId
+		      AND (
+		          a.appointmentOutcome IS NULL
+		          OR a.appointmentOutcome <> :outcome
+		      )
+		""")
+		Page<Appointment> findByOrganizationIdExceptOutcome(
+		        @Param("organizationId") Long organizationId,
+		        @Param("outcome") AppointmentOutcome outcome,
+		        Pageable pageable
+		);
+ 
+ @Query("""
+		    SELECT a FROM Appointment a
+		    JOIN FETCH a.patient p
+		    LEFT JOIN FETCH a.organization o
+		    LEFT JOIN FETCH a.serviceProvider sp
+		    LEFT JOIN FETCH p.insurance i
+		    WHERE a.organization.id = :organizationId
+		      AND a.visitDate = :date
+		      AND (
+		          a.appointmentOutcome IS NULL
+		          OR a.appointmentOutcome <> :outcome
+		      )
+		""")
+		Page<Appointment> findByOrganizationIdAndVisitDateExceptOutcome(
+		        @Param("organizationId") Long organizationId,
+		        @Param("date") LocalDate date,
+		        @Param("outcome") AppointmentOutcome outcome,
+		        Pageable pageable
+		);
+ 
+ @Query("""
+		    SELECT a FROM Appointment a
+		    JOIN FETCH a.patient p
+		    LEFT JOIN FETCH a.organization o
+		    LEFT JOIN FETCH a.serviceProvider sp
+		    LEFT JOIN FETCH p.insurance i
+		    WHERE a.organization.id = :organizationId
+		      AND a.visitDate > :date
+		      AND (
+		          a.appointmentOutcome IS NULL
+		          OR a.appointmentOutcome <> :outcome
+		      )
+		""")
+		Page<Appointment> findByOrganizationIdAndVisitDateAfterExceptOutcome(
+		        @Param("organizationId") Long organizationId,
+		        @Param("date") LocalDate date,
+		        @Param("outcome") AppointmentOutcome outcome,
+		        Pageable pageable
+		);
+ 
+ @Query("""
+		    SELECT a FROM Appointment a
+		    JOIN a.patient p
+		    LEFT JOIN a.organization o
+		    LEFT JOIN p.insurance i
+		    LEFT JOIN a.diagnosticCenter dc
+		    WHERE a.appointmentOutcome = :outcome
+		    AND (
+		        :search IS NULL
+		        OR TRIM(:search) = ''
+
+		        OR LOWER(p.patientName)
+		            LIKE LOWER(CONCAT('%', :search, '%'))
+
+		        OR p.mobileNumber
+		            LIKE CONCAT('%', :search, '%')
+
+		        OR LOWER(o.organizationName)
+		            LIKE LOWER(CONCAT('%', :search, '%'))
+
+		        OR LOWER(i.insuranceName)
+		            LIKE LOWER(CONCAT('%', :search, '%'))
+
+		        OR CAST(p.id AS string)
+		            LIKE CONCAT('%', :lmNumber, '%')
+
+		        OR LOWER(dc.name)
+		            LIKE LOWER(CONCAT('%', :search, '%'))
+		    )
+		""")
+		Page<Appointment> searchByAppointmentOutcome(
+		        @Param("outcome") AppointmentOutcome outcome,
+		        @Param("search") String search,
+		        @Param("lmNumber") String lmNumber,
+		        Pageable pageable
+		);
+ 
+ @Query("""
+		    SELECT a FROM Appointment a
+		    JOIN a.patient p
+		    LEFT JOIN a.organization o
+		    LEFT JOIN p.insurance i
+		    LEFT JOIN a.diagnosticCenter dc
+		    WHERE a.organization.id = :organizationId
+		    AND a.appointmentOutcome = :outcome
+		    AND (
+		        :search IS NULL
+		        OR TRIM(:search) = ''
+
+		        OR LOWER(p.patientName)
+		            LIKE LOWER(CONCAT('%', :search, '%'))
+
+		        OR p.mobileNumber
+		            LIKE CONCAT('%', :search, '%')
+
+		        OR LOWER(o.organizationName)
+		            LIKE LOWER(CONCAT('%', :search, '%'))
+
+		        OR LOWER(i.insuranceName)
+		            LIKE LOWER(CONCAT('%', :search, '%'))
+
+		        OR CAST(p.id AS string)
+		            LIKE CONCAT('%', :lmNumber, '%')
+
+		        OR LOWER(dc.name)
+		            LIKE LOWER(CONCAT('%', :search, '%'))
+		    )
+		""")
+		Page<Appointment> searchByOrganizationIdAndAppointmentOutcome(
+		        @Param("organizationId") Long organizationId,
+		        @Param("outcome") AppointmentOutcome outcome,
+		        @Param("search") String search,
+		        @Param("lmNumber") String lmNumber,
+		        Pageable pageable
+		);
+ 
+ 
 }

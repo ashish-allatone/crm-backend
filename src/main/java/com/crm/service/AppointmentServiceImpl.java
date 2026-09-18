@@ -126,19 +126,45 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     // ✅ TODAY
+//    @Override
+//    public List<AppointmentListResponse> getTodayAppointments() {
+//        return repo.findTodayAppointments(LocalDate.now())
+//                .stream()
+//                .map(AppointmentMapper::toListResponse)
+//                .toList();
+//    }
+    
     @Override
     public List<AppointmentListResponse> getTodayAppointments() {
+
         return repo.findTodayAppointments(LocalDate.now())
                 .stream()
+                .filter(a ->
+                        a.getAppointmentOutcome() == null ||
+                        a.getAppointmentOutcome() != AppointmentOutcome.DONE
+                )
                 .map(AppointmentMapper::toListResponse)
                 .toList();
     }
 
     // ✅ UPCOMING
+//    @Override
+//    public List<AppointmentListResponse> getUpcomingAppointments() {
+//        return repo.findUpcomingAppointments(LocalDate.now())
+//                .stream()
+//                .map(AppointmentMapper::toListResponse)
+//                .toList();
+//    }
+    
     @Override
     public List<AppointmentListResponse> getUpcomingAppointments() {
+
         return repo.findUpcomingAppointments(LocalDate.now())
                 .stream()
+                .filter(a ->
+                        a.getAppointmentOutcome() == null ||
+                        a.getAppointmentOutcome() != AppointmentOutcome.DONE
+                )
                 .map(AppointmentMapper::toListResponse)
                 .toList();
     }
@@ -229,42 +255,120 @@ public class AppointmentServiceImpl implements AppointmentService {
 //            appointmentPage = repo.findUpcomingAppointmentsPage(today, pageable);
 //        } 
         
+//        if ("TODAY".equalsIgnoreCase(type)) {
+//
+//            if (isAdmin) {
+//
+//                if (organizationId != null) {
+//
+//                    appointmentPage = repo.findByOrganizationIdAndVisitDate(
+//                            organizationId,
+//                            today,
+//                            pageable
+//                    );
+//
+//                } else {
+//
+//                    appointmentPage = repo.findTodayAppointmentsPage(
+//                            today,
+//                            pageable
+//                    );
+//                }
+//
+//            } else {
+//
+//                if (user.getOrganization() == null) {
+//                    throw new RuntimeException(
+//                            "Organization not assigned to user"
+//                    );
+//                }
+//
+//                appointmentPage = repo.findByOrganizationIdAndVisitDate(
+//                        user.getOrganization().getId(),
+//                        today,
+//                        pageable
+//                );
+//            }
+//
+//        }
+        
         if ("TODAY".equalsIgnoreCase(type)) {
 
             if (isAdmin) {
 
                 if (organizationId != null) {
 
-                    appointmentPage = repo.findByOrganizationIdAndVisitDate(
-                            organizationId,
-                            today,
-                            pageable
-                    );
+                    appointmentPage =
+                            repo.findByOrganizationIdAndVisitDateExceptOutcome(
+                                    organizationId,
+                                    today,
+                                    AppointmentOutcome.DONE,
+                                    pageable
+                            );
 
                 } else {
 
-                    appointmentPage = repo.findTodayAppointmentsPage(
-                            today,
-                            pageable
-                    );
+                    appointmentPage =
+                            repo.findTodayAppointmentsPage(
+                                    today,
+                                    AppointmentOutcome.DONE,
+                                    pageable
+                            );
                 }
 
             } else {
 
-                if (user.getOrganization() == null) {
-                    throw new RuntimeException(
-                            "Organization not assigned to user"
-                    );
-                }
+                accessService.validateOrganization(user);
 
-                appointmentPage = repo.findByOrganizationIdAndVisitDate(
-                        user.getOrganization().getId(),
-                        today,
-                        pageable
-                );
+                appointmentPage =
+                        repo.findByOrganizationIdAndVisitDateExceptOutcome(
+                                user.getOrganization().getId(),
+                                today,
+                                AppointmentOutcome.DONE,
+                                pageable
+                        );
             }
-
         }
+//        else if ("UPCOMING".equalsIgnoreCase(type)) {
+//
+//            if (isAdmin) {
+//
+//                if (organizationId != null) {
+//
+//                    appointmentPage =
+//                            repo.findByOrganizationIdAndVisitDateAfter(
+//                                    organizationId,
+//                                    today,
+//                                    pageable
+//                            );
+//
+//                } else {
+//
+//                    appointmentPage =
+//                            repo.findUpcomingAppointmentsPage(
+//                                    today,
+//                                    pageable
+//                            );
+//                }
+//
+//            } else {
+//
+//                if (user.getOrganization() == null) {
+//                    throw new RuntimeException(
+//                            "Organization not assigned to user"
+//                    );
+//                }
+//
+//                appointmentPage =
+//                        repo.findByOrganizationIdAndVisitDateAfter(
+//                                user.getOrganization().getId(),
+//                                today,
+//                                pageable
+//                        );
+//            }
+//
+//        }
+        
         else if ("UPCOMING".equalsIgnoreCase(type)) {
 
             if (isAdmin) {
@@ -272,9 +376,10 @@ public class AppointmentServiceImpl implements AppointmentService {
                 if (organizationId != null) {
 
                     appointmentPage =
-                            repo.findByOrganizationIdAndVisitDateAfter(
+                            repo.findByOrganizationIdAndVisitDateAfterExceptOutcome(
                                     organizationId,
                                     today,
+                                    AppointmentOutcome.DONE,
                                     pageable
                             );
 
@@ -283,27 +388,26 @@ public class AppointmentServiceImpl implements AppointmentService {
                     appointmentPage =
                             repo.findUpcomingAppointmentsPage(
                                     today,
+                                    AppointmentOutcome.DONE,
                                     pageable
                             );
                 }
 
             } else {
 
-                if (user.getOrganization() == null) {
-                    throw new RuntimeException(
-                            "Organization not assigned to user"
-                    );
-                }
+                accessService.validateOrganization(user);
 
                 appointmentPage =
-                        repo.findByOrganizationIdAndVisitDateAfter(
+                        repo.findByOrganizationIdAndVisitDateAfterExceptOutcome(
                                 user.getOrganization().getId(),
                                 today,
+                                AppointmentOutcome.DONE,
                                 pageable
                         );
             }
-
         }
+//        
+        
         
         
 //        else {
@@ -313,6 +417,39 @@ public class AppointmentServiceImpl implements AppointmentService {
 //                appointmentPage = repo.findAll(pageable);
 //            }
 //        }
+//        else {
+//
+//            if (isAdmin) {
+//
+//                if (organizationId != null) {
+//
+//                    appointmentPage =
+//                            repo.findByOrganizationId(
+//                                    organizationId,
+//                                    pageable
+//                            );
+//
+//                } else {
+//
+//                    appointmentPage =
+//                            repo.findAll(pageable);
+//                }
+//
+//            } else {
+//
+//                if (user.getOrganization() == null) {
+//                    throw new RuntimeException(
+//                            "Organization not assigned to user"
+//                    );
+//                }
+//
+//                appointmentPage =
+//                        repo.findByOrganizationId(
+//                                user.getOrganization().getId(),
+//                                pageable
+//                        );
+//            }
+//        }
         else {
 
             if (isAdmin) {
@@ -320,28 +457,29 @@ public class AppointmentServiceImpl implements AppointmentService {
                 if (organizationId != null) {
 
                     appointmentPage =
-                            repo.findByOrganizationId(
+                            repo.findByOrganizationIdExceptOutcome(
                                     organizationId,
+                                    AppointmentOutcome.DONE,
                                     pageable
                             );
 
                 } else {
 
                     appointmentPage =
-                            repo.findAll(pageable);
+                            repo.findAllExceptOutcome(
+                                    AppointmentOutcome.DONE,
+                                    pageable
+                            );
                 }
 
             } else {
 
-                if (user.getOrganization() == null) {
-                    throw new RuntimeException(
-                            "Organization not assigned to user"
-                    );
-                }
+                accessService.validateOrganization(user);
 
                 appointmentPage =
-                        repo.findByOrganizationId(
+                        repo.findByOrganizationIdExceptOutcome(
                                 user.getOrganization().getId(),
+                                AppointmentOutcome.DONE,
                                 pageable
                         );
             }
@@ -385,6 +523,16 @@ public class AppointmentServiceImpl implements AppointmentService {
             Authentication authentication) {
 
         Pageable pageable = PageRequest.of(page, size);
+        
+        String lmNumber = search;
+
+        if (search != null && search.toUpperCase().startsWith("HNC")) {
+
+            lmNumber = search.substring(3);
+
+            // Leading zeros remove
+            lmNumber = lmNumber.replaceFirst("^0+(?!$)", "");
+        }
 
         LocalDate today = LocalDate.now();
 
@@ -392,19 +540,36 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         Page<Appointment> appointmentPage;
 
+//        if ("TODAY".equalsIgnoreCase(type)) {
+//
+//            appointmentPage =
+//                    repo.findTodayAppointmentsPage(
+//                            today,
+//                            pageable);
+//
+//        } else if ("UPCOMING".equalsIgnoreCase(type)) {
+//
+//            appointmentPage =
+//                    repo.findUpcomingAppointmentsPage(
+//                            today,
+//                            pageable);
         if ("TODAY".equalsIgnoreCase(type)) {
 
             appointmentPage =
                     repo.findTodayAppointmentsPage(
                             today,
-                            pageable);
+                            AppointmentOutcome.DONE,
+                            pageable
+                    );
 
         } else if ("UPCOMING".equalsIgnoreCase(type)) {
 
             appointmentPage =
                     repo.findUpcomingAppointmentsPage(
                             today,
-                            pageable);
+                            AppointmentOutcome.DONE,
+                            pageable
+                    );
 
         } else {
 
@@ -432,23 +597,56 @@ public class AppointmentServiceImpl implements AppointmentService {
 //                                user.getOrganization().getId(),
 //                                pageable);
 //            }
+//        	if (accessService.canAccessAllTestModules(user)) {
+//
+//        	    if (organizationId != null) {
+//
+//        	        appointmentPage =
+//        	                repo.findByOrganizationIdAndAppointmentOutcome(
+//        	                        organizationId,
+//        	                        AppointmentOutcome.DONE,
+//        	                        pageable
+//        	                );
+//
+//        	    } else {
+//
+//        	        appointmentPage =
+//        	                repo.findByAppointmentOutcome(
+//        	                        AppointmentOutcome.DONE,
+//        	                        pageable
+//        	                );
+//        	    }
+//
+//        	} else {
+//
+//        	    accessService.validateOrganization(user);
+//
+//        	    appointmentPage =
+//        	            repo.findByOrganizationIdAndAppointmentOutcome(
+//        	                    user.getOrganization().getId(),
+//        	                    AppointmentOutcome.DONE,
+//        	                    pageable
+//        	            );
+//        	}
         	if (accessService.canAccessAllTestModules(user)) {
 
         	    if (organizationId != null) {
 
         	        appointmentPage =
-        	                repo.findByOrganizationIdAndAppointmentOutcome(
+        	                repo.searchByOrganizationIdAndAppointmentOutcome(
         	                        organizationId,
         	                        AppointmentOutcome.DONE,
-        	                        pageable
+        	                        search,
+        	                        lmNumber, pageable
         	                );
 
         	    } else {
 
         	        appointmentPage =
-        	                repo.findByAppointmentOutcome(
+        	                repo.searchByAppointmentOutcome(
         	                        AppointmentOutcome.DONE,
-        	                        pageable
+        	                        search,
+        	                        lmNumber, pageable
         	                );
         	    }
 
@@ -457,10 +655,11 @@ public class AppointmentServiceImpl implements AppointmentService {
         	    accessService.validateOrganization(user);
 
         	    appointmentPage =
-        	            repo.findByOrganizationIdAndAppointmentOutcome(
+        	            repo.searchByOrganizationIdAndAppointmentOutcome(
         	                    user.getOrganization().getId(),
         	                    AppointmentOutcome.DONE,
-        	                    pageable
+        	                    search,
+        	                    lmNumber, pageable
         	            );
         	}
         }

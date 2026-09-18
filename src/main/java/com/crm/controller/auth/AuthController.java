@@ -17,22 +17,6 @@ import com.crm.service.EmailService;
 
 import lombok.RequiredArgsConstructor;
 
-//For Application FrontEnd Login controller
-//@RestController
-//@RequestMapping("crm/auth")
-//@RequiredArgsConstructor
-//@CrossOrigin(origins = "http://localhost:3000")
-//public class AuthController {
-//
-//    private final AuthService authService;
-//
-//    @PostMapping("/login")
-//    public String login(@RequestBody LoginRequest req) {
-//        return authService.login(req);
-//    }
-//}
-
-//For Swagger Login controller
 @RestController
 @RequestMapping("/auth")
 @RequiredArgsConstructor
@@ -41,11 +25,6 @@ public class AuthController {
 
     private final AuthService authService;
     private final EmailService emailService;
-
-//    @PostMapping("/login")
-//    public String login(@RequestBody LoginRequest req) {
-//        return authService.login(req);
-//    }
     
     @PostMapping("/login")
     public LoginResponse login(@RequestBody LoginRequest req) {
@@ -68,15 +47,6 @@ public class AuthController {
 
     }
     
-//    @GetMapping("/test-mail")
-//    public String testMail() {
-//
-//        emailService.sendOtpEmail(
-//                "ssitzas@gmail.com",
-//                "123456"
-//        );
-//
-//        return "Mail Sent Successfully";
-//    }
+
     
 }

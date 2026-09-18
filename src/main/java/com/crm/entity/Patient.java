@@ -66,6 +66,8 @@ public class Patient {
 
     // Business Info
     private String currency;
+    
+    @Column(unique = true)
     private String proposalId;
 
     // Relations

@@ -1,6 +1,7 @@
 package com.crm.dto;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -48,6 +49,8 @@ public class PatientReportResponse {
     private LocalDate registrationDate;
 
     private LocalDate appointmentDate;
+    
+    private LocalDateTime qcApprovedDate;
 
     private LocalDate medicalCompletedDate;
 

@@ -101,6 +101,9 @@ report.setFileType(file.getContentType());
 report.setQcStatus(qcStatus);
 report.setUploadedBy(uploadedBy);
 report.setUploadedAt(LocalDateTime.now());
+if ("APPROVED".equalsIgnoreCase(qcStatus)) {
+    report.setQcApprovedDate(LocalDateTime.now());
+}
 
 TestReport savedReport = repo.save(report);
 
@@ -108,6 +111,8 @@ appointment.setTpaStatus("REPORT_UPLOADED");
 appointment.setReportUploadDate(LocalDate.now());
 
 if ("APPROVED".equalsIgnoreCase(qcStatus)) {
+	
+	
 
 appointment.setTpaStatus("COMPLETED");
 appointment.setHiStatus("ACCEPTED");
@@ -237,34 +242,70 @@ throw new RuntimeException(
 );
 }
 
+//report.setQcStatus(status);
+//
+//Appointment appointment = report.getAppointment();
+//
+//if ("APPROVED".equalsIgnoreCase(status)) {
+//
+//appointment.setTpaStatus("COMPLETED");
+//appointment.setHiStatus("ACCEPTED");
+//appointment.setMedicalCompleteDate(LocalDate.now());
+//
+//} else if ("RECHECK".equalsIgnoreCase(status)) {
+//
+//appointment.setTpaStatus("QC_RECHECK");
+//appointment.setHiStatus("PENDING");
+//
+//} else if ("REJECTED".equalsIgnoreCase(status)) {
+//
+//appointment.setTpaStatus("QC_REJECTED");
+//appointment.setHiStatus("REJECTED");
+//
+//} else {
+//
+//appointment.setTpaStatus("REPORT_UPLOADED");
+//appointment.setHiStatus("PENDING");
+//}
+//
+//appointmentRepo.save(appointment);
+//
+//repo.save(report);
 report.setQcStatus(status);
 
 Appointment appointment = report.getAppointment();
 
 if ("APPROVED".equalsIgnoreCase(status)) {
 
-appointment.setTpaStatus("COMPLETED");
-appointment.setHiStatus("ACCEPTED");
-appointment.setMedicalCompleteDate(LocalDate.now());
+    report.setQcApprovedDate(LocalDateTime.now());
+
+    appointment.setTpaStatus("COMPLETED");
+    appointment.setHiStatus("ACCEPTED");
+    appointment.setMedicalCompleteDate(LocalDate.now());
 
 } else if ("RECHECK".equalsIgnoreCase(status)) {
 
-appointment.setTpaStatus("QC_RECHECK");
-appointment.setHiStatus("PENDING");
+    report.setQcApprovedDate(null);
+
+    appointment.setTpaStatus("QC_RECHECK");
+    appointment.setHiStatus("PENDING");
 
 } else if ("REJECTED".equalsIgnoreCase(status)) {
 
-appointment.setTpaStatus("QC_REJECTED");
-appointment.setHiStatus("REJECTED");
+    report.setQcApprovedDate(null);
+
+    appointment.setTpaStatus("QC_REJECTED");
+    appointment.setHiStatus("REJECTED");
 
 } else {
 
-appointment.setTpaStatus("REPORT_UPLOADED");
-appointment.setHiStatus("PENDING");
+    report.setQcApprovedDate(null);
+
+    appointment.setTpaStatus("REPORT_UPLOADED");
+    appointment.setHiStatus("PENDING");
 }
 
 appointmentRepo.save(appointment);
-
 repo.save(report);
 
 
@@ -308,6 +349,16 @@ repo.save(report);
 
             report.setUploadedBy(uploadedBy);
             report.setQcStatus(qcStatus);
+            if ("APPROVED".equalsIgnoreCase(qcStatus)) {
+
+                if (report.getQcApprovedDate() == null) {
+                    report.setQcApprovedDate(LocalDateTime.now());
+                }
+
+            } else {
+
+                report.setQcApprovedDate(null);
+            }
 
         }
 

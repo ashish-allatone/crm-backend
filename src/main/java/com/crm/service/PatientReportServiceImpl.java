@@ -3,8 +3,12 @@ package com.crm.service;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -12,15 +16,11 @@ import com.crm.dto.PatientReportResponse;
 import com.crm.entity.Appointment;
 import com.crm.entity.Patient;
 import com.crm.entity.TestReport;
+import com.crm.entity.User;
 import com.crm.enums.PatientReportStatus;
 import com.crm.repository.PatientRepository;
 import com.crm.repository.TestReportRepository;
 import com.crm.repository.TestResultRepository;
-import org.springframework.data.domain.Pageable;
-import com.crm.entity.User;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.PageImpl;
-import java.util.List;
 
 import lombok.RequiredArgsConstructor;
 
@@ -213,6 +213,9 @@ public class PatientReportServiceImpl implements PatientReportService {
          }
 
          String qcStatus = getQcStatus(latestAppointment);
+         
+         LocalDateTime qcApprovedDate =
+        	        getQcApprovedDate(latestAppointment);
 
          String tat = calculateTat(patient, latestAppointment);
 
@@ -287,6 +290,8 @@ public class PatientReportServiceImpl implements PatientReportService {
                                  : null
 
                  )
+                 
+                 .qcApprovedDate(qcApprovedDate)
 
                  .medicalCompletedDate(
 
@@ -441,6 +446,32 @@ public class PatientReportServiceImpl implements PatientReportService {
     	    long remainingHours = hours % 24;
 
     	    return days + " days " + remainingHours + " hrs";
+    	}
+     
+     private LocalDateTime getQcApprovedDate(
+    	        Appointment appointment) {
+
+    	    if (appointment == null) {
+    	        return null;
+    	    }
+
+    	    TestReport report =
+    	            testReportRepository
+    	                    .findTopByAppointmentIdOrderByUploadedAtDesc(
+    	                            appointment.getId()
+    	                    )
+    	                    .orElse(null);
+
+    	    if (report == null) {
+    	        return null;
+    	    }
+
+    	    // QC approved nahi hai
+    	    if (!"APPROVED".equalsIgnoreCase(report.getQcStatus())) {
+    	        return null;
+    	    }
+
+    	    return report.getQcApprovedDate();
     	}
      
      private String getQcStatus(

@@ -4,12 +4,14 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.crm.dpdp.service.DpdpIntegrationService;
 import com.crm.dto.CancelRegistrationRequest;
@@ -50,7 +52,8 @@ public class PatientServiceImpl implements PatientService {
 	private final AccessService accessService;
 	private final AppointmentRepository appointmentRepository;
 	private final DpdpIntegrationService dpdpIntegrationService;
-
+    
+	@Transactional
 	@Override
 	public PatientResponse create(PatientRequest request , Authentication authentication) {
 		
@@ -58,6 +61,23 @@ public class PatientServiceImpl implements PatientService {
 
 		User user = userRepository.findByUsername(username)
 		        .orElseThrow(() -> new RuntimeException("User not found"));
+		
+		
+		if (request.getProposalId() == null
+		        || request.getProposalId().isBlank()) {
+
+		    throw new RuntimeException("Proposal number is required.");
+		}
+
+		String proposalId = request.getProposalId().trim();
+
+		if (patientRepo.existsByProposalId(proposalId)) {
+
+		    throw new RuntimeException(
+		        "Patient registration already exists for proposal number: "
+		        + proposalId
+		    );
+		}
 
 		boolean isAdmin = user.getRoles()
 		        .stream()
@@ -231,8 +251,33 @@ public class PatientServiceImpl implements PatientService {
 
 	    // ✅ CURRENCY FIX (IMPORTANT)
 	    existing.setCurrency(request.getCurrency());
+	    
+	    String proposalId = request.getProposalId() != null
+	            ? request.getProposalId().trim()
+	            : null;
 
-	    existing.setProposalId(request.getProposalId());
+	    if (proposalId == null || proposalId.isBlank()) {
+
+	        throw new RuntimeException(
+	                "Proposal number is required."
+	        );
+	    }
+
+	    Optional<Patient> patientWithProposal =
+	            patientRepo.findByProposalId(proposalId);
+
+	    if (patientWithProposal.isPresent()
+	            && !patientWithProposal.get().getId().equals(id)) {
+
+	        throw new RuntimeException(
+	                "Proposal number already belongs to another patient: "
+	                        + proposalId
+	        );
+	    }
+
+	    existing.setProposalId(proposalId);
+
+	    
 
 	    existing.setOrganization(org);
 	    existing.setInsurance(ins);
@@ -262,9 +307,51 @@ public class PatientServiceImpl implements PatientService {
 		return mapResponse(patient);
 	}
 
+//	@Override
+//	public List<PatientResponse> getAll() {
+//		return patientRepo.findAll().stream().map(this::mapResponse).toList();
+//	}
 	@Override
-	public List<PatientResponse> getAll() {
-		return patientRepo.findAll().stream().map(this::mapResponse).toList();
+	public List<PatientResponse> getAll(Authentication authentication) {
+
+	    String username = authentication.getName();
+
+	    User user = userRepository.findByUsername(username)
+	            .orElseThrow(() ->
+	                    new RuntimeException("User not found"));
+
+	    boolean isAdmin = user.getRoles()
+	            .stream()
+	            .anyMatch(role ->
+	                    role.getName().equalsIgnoreCase("Admin")
+	            );
+
+	    List<Patient> patients;
+
+	    // ADMIN OR ALL ORGANIZATION ACCESS
+	    if (isAdmin || Boolean.TRUE.equals(user.getAllOrganizations())) {
+
+	        patients = patientRepo.findAll();
+
+	    } else {
+
+	        if (user.getOrganization() == null) {
+	            throw new RuntimeException(
+	                    "Organization not assigned to user"
+	            );
+	        }
+
+	        Long organizationId =
+	                user.getOrganization().getId();
+
+	        patients = patientRepo.findByOrganizationId(
+	                organizationId
+	        );
+	    }
+
+	    return patients.stream()
+	            .map(this::mapResponse)
+	            .toList();
 	}
 
 	@Override
@@ -661,7 +748,52 @@ public class PatientServiceImpl implements PatientService {
 	    Page<Patient> patientPage;
 
 	    // ADMIN => ALL PATIENTS
-	    if (isAdmin) {
+//	    if (isAdmin) {
+//
+//	        if (search == null || search.isEmpty()) {
+//
+//	            patientPage = patientRepo.findAll(pageable);
+//
+//	        } else {
+//
+//	            patientPage = patientRepo.searchPatients(
+//	                    search,
+//	                    pageable
+//	            );
+//	        }
+//
+//	    } else {
+//
+//	        if (user.getOrganization() == null) {
+//	            throw new RuntimeException(
+//	                    "Organization not assigned to user"
+//	            );
+//	        }
+//
+//	        Long organizationId =
+//	                user.getOrganization().getId();
+//
+//	        if (search == null || search.isEmpty()) {
+//
+//	            patientPage =
+//	                    patientRepo.findByOrganizationId(
+//	                            organizationId,
+//	                            pageable
+//	                    );
+//
+//	        } else {
+//
+//	            patientPage =
+//	                    patientRepo.searchPatientsByOrganization(
+//	                            organizationId,
+//	                            search,
+//	                            pageable
+//	                    );
+//	        }
+//	    }
+	    if (isAdmin || Boolean.TRUE.equals(user.getAllOrganizations())) {
+
+	        // ADMIN OR NON-ADMIN WITH ALL ORGANIZATION ACCESS
 
 	        if (search == null || search.isEmpty()) {
 
@@ -676,6 +808,8 @@ public class PatientServiceImpl implements PatientService {
 	        }
 
 	    } else {
+
+	        // NON-ADMIN → ONLY OWN ORGANIZATION
 
 	        if (user.getOrganization() == null) {
 	            throw new RuntimeException(

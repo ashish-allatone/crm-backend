@@ -18,7 +18,7 @@ public interface PatientService {
 
     PatientResponse getById(Long id);
 
-    List<PatientResponse> getAll();
+    List<PatientResponse> getAll(Authentication authentication);
 
 //    void delete(Long id, Authentication authentication);
     void cancelRegistration(

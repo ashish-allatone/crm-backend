@@ -45,4 +45,6 @@ public class TestReport {
     private String uploadedBy;
 
     private LocalDateTime uploadedAt;
+    
+    private LocalDateTime qcApprovedDate;
 }
