@@ -78,9 +78,88 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
             Pageable pageable
     );
     
+    @Query("""
+            SELECT p FROM Patient p
+            LEFT JOIN p.organization o
+            LEFT JOIN p.insurance i
+            WHERE 
+                LOWER(p.patientName) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.mobileNumber) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.email) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.proposalId) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.city) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.state) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.country) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(o.organizationName) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(i.insuranceName) LIKE LOWER(CONCAT('%', :search, '%'))
+        """)
+    List<Patient> searchPatientsAll(
+            @Param("search") String search
+    );
+    
+    @Query("""
+            SELECT p FROM Patient p
+            LEFT JOIN p.organization o
+            LEFT JOIN p.insurance i
+            WHERE p.organization.id = :organizationId
+            AND (
+                LOWER(p.patientName) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.mobileNumber) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.email) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.proposalId) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.city) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.state) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(p.country) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(o.organizationName) LIKE LOWER(CONCAT('%', :search, '%'))
+                OR LOWER(i.insuranceName) LIKE LOWER(CONCAT('%', :search, '%'))
+            )
+    """)
+    List<Patient> searchPatientsByOrganizationAll(
+            @Param("organizationId") Long organizationId,
+            @Param("search") String search
+    );
+    
     long countByOrganizationId(Long organizationId);
     
     Optional<Patient> findByProposalId(String proposalId);
 
     boolean existsByProposalId(String proposalId);
+    
+    @Query("""
+            SELECT p FROM Patient p
+            WHERE p.id = :id
+    """)
+    Page<Patient> findByPatientId(
+            @Param("id") Long id,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT p FROM Patient p
+            WHERE p.id = :id
+            AND p.organization.id = :organizationId
+    """)
+    Page<Patient> findByPatientIdAndOrganization(
+            @Param("id") Long id,
+            @Param("organizationId") Long organizationId,
+            Pageable pageable
+    );
+    
+    @Query("""
+            SELECT p FROM Patient p
+            WHERE p.id = :id
+            AND p.organization.id = :organizationId
+    """)
+    List<Patient> findByPatientIdAndOrganization(
+            @Param("id") Long id,
+            @Param("organizationId") Long organizationId
+    );
+    
+    @Query("""
+            SELECT p FROM Patient p
+            WHERE p.id = :id
+    """)
+    List<Patient> findByPatientId(
+            @Param("id") Long id
+    );
 }

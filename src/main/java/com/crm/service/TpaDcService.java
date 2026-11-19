@@ -59,18 +59,21 @@ public class TpaDcService {
             }
         }
 
-        // ✅ HOME VISIT CHECK
         boolean homeVisitAvailable = centers.stream()
                 .anyMatch(c ->
-                        Boolean.TRUE.equals(
-                                c.getIsHomeVisitAvailable()
-                        )
+                        Boolean.TRUE.equals(c.getIsHomeVisitAvailable())
+                );
+
+        boolean centreVisitAvailable = centers.stream()
+                .anyMatch(c ->
+                        Boolean.TRUE.equals(c.getIsCentreVisitAvailable())
                 );
 
         // ✅ RESPONSE
         return GetDcResponse.builder()
                 .TPAId(5L)
                 .IsHomeVisitAvailable(homeVisitAvailable)
+                .IsCentreVisitAvailable(centreVisitAvailable)
                 .DCList(
                         centers.stream()
                                 .map(this::mapDc)
@@ -108,6 +111,8 @@ public class TpaDcService {
                 .PrimaryAddress(dc.getPrimaryAddress())
 
                 .IsHomeVisitAvailable(dc.getIsHomeVisitAvailable())
+                
+                .IsCentreVisitAvailable(dc.getIsCentreVisitAvailable())
 
                 .IsPaidHomeVisit(dc.getIsPaidHomeVisit())
 

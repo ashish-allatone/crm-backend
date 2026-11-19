@@ -23,6 +23,8 @@ public interface PatientReportService {
             LocalDate fromDate,
 
             LocalDate toDate,
+            
+            Long organizationId,
 
             Authentication authentication
     );

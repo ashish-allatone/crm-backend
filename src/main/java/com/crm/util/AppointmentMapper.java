@@ -32,6 +32,8 @@ public class AppointmentMapper {
 					        ? a.getDiagnosticCenter().getDcNameWithLocation()
 					        : null
 					)
+				
+				.visitType(a.getVisitType())
 
 				.insuranceName(p.getInsurance() != null ? p.getInsurance().getInsuranceName() : null)
 

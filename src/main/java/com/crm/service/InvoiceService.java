@@ -14,11 +14,13 @@ import com.crm.entity.Currency;
 import com.crm.entity.Invoice;
 import com.crm.entity.InvoiceItem;
 import com.crm.entity.Organization;
+import com.crm.entity.TestReport;
 import com.crm.entity.User;
 import com.crm.repository.AppointmentRepository;
 import com.crm.repository.CurrencyRepository;
 import com.crm.repository.InvoiceRepository;
 import com.crm.repository.OrganizationRepository;
+import com.crm.repository.TestReportRepository;
 import com.crm.repository.UserRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ public class InvoiceService {
     private final CurrencyRepository currencyRepo;
     private final AppointmentRepository appointmentRepo;
     private final UserRepository userRepository;
+    private final TestReportRepository testReportRepo;
     
     
 //    public List<InvoiceResponse> getAll() {
@@ -193,7 +196,28 @@ public class InvoiceService {
         List<InvoiceItem> items = req.getItems().stream().map(i -> {
 
             Appointment a = appointmentRepo.findById(i.getAppointmentId())
-            		.orElseThrow(() -> new RuntimeException("Appointment not found"));
+                    .orElseThrow(() ->
+                            new RuntimeException("Appointment not found"));
+
+            // ==========================================
+            // QC APPROVAL CHECK
+            // Any ONE report APPROVED = Invoice Eligible
+            // ==========================================
+
+            List<TestReport> reports =
+                    testReportRepo.findByAppointmentId(a.getId());
+
+            boolean qcApproved = reports.stream()
+                    .anyMatch(report ->
+                            "APPROVED".equalsIgnoreCase(report.getQcStatus())
+                    );
+
+            if (!qcApproved) {
+                throw new RuntimeException(
+                        "Invoice cannot be generated because QC is not approved for patient: "
+                        + a.getPatient().getPatientName()
+                );
+            }
 
             InvoiceItem item = new InvoiceItem();
             item.setInvoice(invoice);

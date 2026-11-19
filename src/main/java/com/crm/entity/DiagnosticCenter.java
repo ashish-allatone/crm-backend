@@ -45,6 +45,8 @@ public class DiagnosticCenter {
     private Boolean isHomeVisitAvailable = false;
 
     private Boolean isPaidHomeVisit = false;
+    
+    private Boolean isCentreVisitAvailable = true;
 
     private String dcNameWithLocation;
 

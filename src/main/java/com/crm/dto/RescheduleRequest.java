@@ -5,7 +5,9 @@ import lombok.Data;
 @Data
 public class RescheduleRequest {
 	
-	private String applicationNumber;
+//	private String applicationNumber;
+	
+	private String tpaCode;
 
     private String visitDate;
 

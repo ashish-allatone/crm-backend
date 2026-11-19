@@ -181,6 +181,10 @@ public class DiagnosticCenterServiceImpl
         dc.setIsHomeVisitAvailable(
                 req.getIsHomeVisitAvailable()
         );
+        
+        dc.setIsCentreVisitAvailable(
+        	    req.getIsCentreVisitAvailable()
+        	);
 
         dc.setIsPaidHomeVisit(
                 req.getIsPaidHomeVisit()
@@ -208,6 +212,10 @@ public class DiagnosticCenterServiceImpl
                 .isHomeVisitAvailable(
                         dc.getIsHomeVisitAvailable()
                 )
+                
+                .isCentreVisitAvailable(
+                	    dc.getIsCentreVisitAvailable()
+                	)
 
                 .isPaidHomeVisit(
                         dc.getIsPaidHomeVisit()

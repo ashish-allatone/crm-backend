@@ -12,6 +12,8 @@ public class GetDcResponse {
     private Long TPAId;
 
     private Boolean IsHomeVisitAvailable;
+    
+    private Boolean IsCentreVisitAvailable;
 
     private List<DcItemResponse> DCList;
 }

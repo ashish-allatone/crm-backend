@@ -36,6 +36,220 @@ public class PatientReportServiceImpl implements PatientReportService {
 
     private final AccessService accessService;
 
+//    @Override
+//    public Page<PatientReportResponse> getPatientsReport(
+//
+//            int page,
+//
+//            int size,
+//
+//            String search,
+//
+//            PatientReportStatus status,
+//
+//            LocalDate fromDate,
+//
+//            LocalDate toDate,
+//            
+//            Long organizationId,
+//
+//            Authentication authentication) {
+//
+//        User user = accessService.getLoggedInUser(authentication);
+//
+//        Pageable pageable = PageRequest.of(page, size);
+//
+////        Page<Patient> patientPage;
+//        List<Patient> patients;
+//
+//        // ==========================
+//        // ADMIN
+//        // ==========================
+//
+////        if (accessService.isAdmin(user)) {
+////
+////            if (search == null || search.isBlank()) {
+////
+////                patientPage = patientRepository.findAll(pageable);
+////
+////            } else {
+////
+////                patientPage = patientRepository.searchPatients(
+////                        search,
+////                        pageable
+////                );
+////            }
+////
+////        }
+////
+////        // ==========================
+////        // NORMAL USER
+////        // ==========================
+////
+////        else {
+////        	
+////        	accessService.validateOrganization(user);
+////
+//////            Long organizationId =
+//////                    user.getOrganization().getId();
+////        	Long organizationId =
+////                    accessService.getOrganizationId(user);
+////
+////            if (search == null || search.isBlank()) {
+////
+////                patientPage =
+////                        patientRepository.findByOrganizationId(
+////                                organizationId,
+////                                pageable
+////                        );
+////
+////            } else {
+////
+////                patientPage =
+////                        patientRepository.searchPatientsByOrganization(
+////                                organizationId,
+////                                search,
+////                                pageable
+////                        );
+////            }
+////
+////        }
+//        
+//        if (accessService.isAdmin(user)
+//                || Boolean.TRUE.equals(user.getAllOrganizations())) {
+//
+//            // ADMIN OR NON-ADMIN WITH ALL ORGANIZATION ACCESS
+//
+//            if (organizationId != null) {
+//
+//                // SELECTED ORGANIZATION
+//
+//                if (search == null || search.isBlank()) {
+//
+//                    patients = patientRepository.findByOrganizationId(
+//                            organizationId
+//                    );
+//
+//                } else {
+//
+//                    patients =
+//                            patientRepository.searchPatientsByOrganizationAll(
+//                                    organizationId,
+//                                    search
+//                            );
+//                }
+//
+//            } else {
+//
+//                // ALL ORGANIZATIONS
+//
+//                if (search == null || search.isBlank()) {
+//
+//                    patients = patientRepository.findAll();
+//
+//                } else {
+//
+//                    patients =
+//                            patientRepository.searchPatientsAll(search);
+//                }
+//            }
+//
+//        } else {
+//
+//            // NON-ADMIN → ONLY OWN ORGANIZATION
+//
+//            accessService.validateOrganization(user);
+//
+//            Long userOrganizationId =
+//                    accessService.getOrganizationId(user);
+//
+//            if (search == null || search.isBlank()) {
+//
+//                patients = patientRepository.findByOrganizationId(
+//                        userOrganizationId
+//                );
+//
+//            } else {
+//
+//                patients =
+//                        patientRepository.searchPatientsByOrganizationAll(
+//                                userOrganizationId,
+//                                search
+//                        );
+//            }
+//        }
+//
+//        // ==========================
+//        // DATE FILTER
+//        // ==========================
+//
+//        List<Patient> filteredPatients =
+//                patients.stream()
+//                        .filter(patient -> {
+//
+//                            if (fromDate == null && toDate == null)
+//                                return true;
+//
+//                            if (patient.getCreatedAt() == null)
+//                                return false;
+//
+//                            LocalDate registered =
+//                                    patient.getCreatedAt().toLocalDate();
+//
+//                            boolean valid = true;
+//
+//                            if (fromDate != null) {
+//
+//                                valid =
+//                                        !registered.isBefore(fromDate);
+//                            }
+//
+//                            if (toDate != null) {
+//
+//                                valid =
+//                                        valid &&
+//                                        !registered.isAfter(toDate);
+//                            }
+//
+//                            return valid;
+//
+//                        })
+//
+//                        // ==========================
+//                        // STATUS FILTER
+//                        // ==========================
+//
+//                        .filter(patient -> {
+//
+//                            if (status == null ||
+//                                    status == PatientReportStatus.ALL) {
+//
+//                                return true;
+//                            }
+//
+//                            return getCurrentStatus(patient) == status;
+//
+//                        })
+//
+//                        .toList();
+//
+//        List<PatientReportResponse> response =
+//                filteredPatients
+//                        .stream()
+//                        .map(this::mapResponse)
+//                        .toList();
+//
+//        return new PageImpl<>(
+//
+//                response,
+//
+//                pageable,
+//
+//                response.size()
+//
+//        );
+//        
+//    } 
     @Override
     public Page<PatientReportResponse> getPatientsReport(
 
@@ -51,81 +265,151 @@ public class PatientReportServiceImpl implements PatientReportService {
 
             LocalDate toDate,
 
+            Long organizationId,
+
             Authentication authentication) {
 
-        User user = accessService.getLoggedInUser(authentication);
+        User user =
+                accessService.getLoggedInUser(authentication);
 
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable =
+                PageRequest.of(page, size);
 
-        Page<Patient> patientPage;
+        List<Patient> patients;
 
-        // ==========================
-        // ADMIN
-        // ==========================
 
-        if (accessService.isAdmin(user)) {
+        // =========================================
+        // ADMIN OR ALL ORGANIZATION ACCESS
+        // =========================================
 
-            if (search == null || search.isBlank()) {
+        if (accessService.isAdmin(user)
+                || Boolean.TRUE.equals(user.getAllOrganizations())) {
 
-                patientPage = patientRepository.findAll(pageable);
+            if (organizationId != null) {
+
+                // SELECTED ORGANIZATION
+
+            	if (search == null || search.isBlank()) {
+
+            	    patients =
+            	            patientRepository.findByOrganizationId(
+            	                    organizationId
+            	            );
+
+            	} else {
+
+            	    Long lmNoId = extractLmNoId(search);
+
+            	    if (lmNoId != null) {
+
+            	        patients =
+            	                patientRepository.findByPatientIdAndOrganization(
+            	                        lmNoId,
+            	                        organizationId
+            	                );
+
+            	    } else {
+
+            	        patients =
+            	                patientRepository.searchPatientsByOrganizationAll(
+            	                        organizationId,
+            	                        search
+            	                );
+            	    }
+            	}
 
             } else {
 
-                patientPage = patientRepository.searchPatients(
-                        search,
-                        pageable
-                );
+                // ALL ORGANIZATIONS
+
+            	if (search == null || search.isBlank()) {
+
+            	    patients =
+            	            patientRepository.findAll();
+
+            	} else {
+
+            	    Long lmNoId = extractLmNoId(search);
+
+            	    if (lmNoId != null) {
+
+            	        patients =
+            	                patientRepository.findByPatientId(
+            	                        lmNoId
+            	                );
+
+            	    } else {
+
+            	        patients =
+            	                patientRepository.searchPatientsAll(search);
+            	    }
+            	}
             }
 
         }
 
-        // ==========================
+
+        // =========================================
         // NORMAL USER
-        // ==========================
+        // =========================================
 
         else {
-        	
-        	accessService.validateOrganization(user);
 
-//            Long organizationId =
-//                    user.getOrganization().getId();
-        	Long organizationId =
+            accessService.validateOrganization(user);
+
+            Long userOrganizationId =
                     accessService.getOrganizationId(user);
 
             if (search == null || search.isBlank()) {
 
-                patientPage =
+                patients =
                         patientRepository.findByOrganizationId(
-                                organizationId,
-                                pageable
+                                userOrganizationId
                         );
 
             } else {
 
-                patientPage =
-                        patientRepository.searchPatientsByOrganization(
-                                organizationId,
-                                search,
-                                pageable
-                        );
-            }
+                Long lmNoId = extractLmNoId(search);
 
+                if (lmNoId != null) {
+
+                    patients =
+                            patientRepository.findByPatientIdAndOrganization(
+                                    lmNoId,
+                                    userOrganizationId
+                            );
+
+                } else {
+
+                    patients =
+                            patientRepository.searchPatientsByOrganizationAll(
+                                    userOrganizationId,
+                                    search
+                            );
+                }
+            }
         }
 
-        // ==========================
+
+        // =========================================
         // DATE FILTER
-        // ==========================
+        // =========================================
 
         List<Patient> filteredPatients =
-                patientPage.getContent()
-                        .stream()
+                patients.stream()
+
                         .filter(patient -> {
 
-                            if (fromDate == null && toDate == null)
-                                return true;
+                            if (fromDate == null &&
+                                    toDate == null) {
 
-                            if (patient.getCreatedAt() == null)
+                                return true;
+                            }
+
+                            if (patient.getCreatedAt() == null) {
+
                                 return false;
+                            }
 
                             LocalDate registered =
                                     patient.getCreatedAt().toLocalDate();
@@ -149,9 +433,10 @@ public class PatientReportServiceImpl implements PatientReportService {
 
                         })
 
-                        // ==========================
+
+                        // =========================================
                         // STATUS FILTER
-                        // ==========================
+                        // =========================================
 
                         .filter(patient -> {
 
@@ -167,23 +452,64 @@ public class PatientReportServiceImpl implements PatientReportService {
 
                         .toList();
 
+
+        // =========================================
+        // TOTAL FILTERED RECORDS
+        // =========================================
+
+        int totalElements =
+                filteredPatients.size();
+
+
+        // =========================================
+        // PAGINATION
+        // =========================================
+
+        int start =
+                page * size;
+
+        int end =
+                Math.min(
+                        start + size,
+                        totalElements
+                );
+
+        List<Patient> pagePatients;
+
+        if (start >= totalElements) {
+
+            pagePatients = List.of();
+
+        } else {
+
+            pagePatients =
+                    filteredPatients.subList(
+                            start,
+                            end
+                    );
+        }
+
+
+        // =========================================
+        // MAP RESPONSE
+        // =========================================
+
         List<PatientReportResponse> response =
-                filteredPatients
-                        .stream()
+                pagePatients.stream()
                         .map(this::mapResponse)
                         .toList();
 
+
+        // =========================================
+        // FINAL PAGE
+        // =========================================
+
         return new PageImpl<>(
-
                 response,
-
                 pageable,
-
-                response.size()
-
+                totalElements
         );
-        
-    } 
+    }
         
      // =========================================
      // MAP RESPONSE
@@ -412,6 +738,31 @@ public class PatientReportServiceImpl implements PatientReportService {
 
     	    return PatientReportStatus.APPOINTMENT_SCHEDULED;
 
+    	}
+     
+     private Long extractLmNoId(String search) {
+
+    	    if (search == null) {
+    	        return null;
+    	    }
+
+    	    String value = search.trim().toUpperCase();
+
+    	    if (!value.startsWith("HNC")) {
+    	        return null;
+    	    }
+
+    	    String numberPart = value.substring(3);
+
+    	    if (numberPart.isBlank()) {
+    	        return null;
+    	    }
+
+    	    try {
+    	        return Long.parseLong(numberPart);
+    	    } catch (NumberFormatException e) {
+    	        return null;
+    	    }
     	}
      
      private String calculateTat(

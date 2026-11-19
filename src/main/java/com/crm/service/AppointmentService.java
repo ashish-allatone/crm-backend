@@ -64,4 +64,12 @@ public interface AppointmentService {
             Authentication authentication
     );
     
+    Page<AppointmentListResponse> getInvoiceEligibleAppointments(
+            int page,
+            int size,
+            String search,
+            Long organizationId,
+            Authentication authentication
+    );
+    
 }

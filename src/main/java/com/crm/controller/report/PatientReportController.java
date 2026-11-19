@@ -44,6 +44,9 @@ public class PatientReportController {
             @RequestParam(required = false)
             @DateTimeFormat(pattern = "yyyy-MM-dd")
             LocalDate toDate,
+            
+            @RequestParam(required = false)
+            Long organizationId,
 
             Authentication authentication) {
 
@@ -60,6 +63,8 @@ public class PatientReportController {
                 fromDate,
 
                 toDate,
+                
+                organizationId,
 
                 authentication
         );

@@ -29,5 +29,10 @@ public class AppointmentListResponse {
     
     private String diagnosticCenterName;
     
+    private String visitType;
+    
     private String lmNo;
+    
+    private String qcStatus;
+    private String qcApprovedDate;
 }

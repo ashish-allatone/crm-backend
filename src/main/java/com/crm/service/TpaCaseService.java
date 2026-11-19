@@ -29,6 +29,8 @@ import com.crm.repository.TestRepository;
 
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.transaction.annotation.Transactional;
+
 @Service
 @RequiredArgsConstructor
 //@Transactional(rollbackFor = Exception.class)
@@ -45,22 +47,63 @@ public class TpaCaseService {
     private final OrganizationRepository organizationRepo;
 
     private final InsuranceRepository insuranceRepo;
-
+    
+    @Transactional(rollbackFor = Exception.class)
     public TpaCaseRegistrationResponse register(
             List<TpaCaseRegistrationRequest> requests
     ) {
+    	
+    	if (requests == null || requests.isEmpty()) {
+    	    throw new RuntimeException(
+    	        "At least one case registration request is required"
+    	    );
+    	}
+
+    	TpaCaseRegistrationRequest req = requests.get(0);
+
+    	if (req.getPackageSchedule() == null ||
+    	        req.getPackageSchedule().isEmpty()) {
+    	    throw new RuntimeException(
+    	        "PackageSchedule is required"
+    	    );
+    	}
+
+    	if (req.getMemberDetails() == null) {
+    	    throw new RuntimeException(
+    	        "MemberDetails is required"
+    	    );
+    	}
 
         // ✅ CREATE PATIENT
     	
-    	TpaCaseRegistrationRequest req = requests.get(0);
+    	
+    	if (req.getClientUniqueId() == null ||
+    	        req.getClientUniqueId().isBlank()) {
+
+    	    throw new RuntimeException(
+    	        "Client Unique ID is required"
+    	    );
+    	}
+    	
+//    	if (appointmentRepo.findByApplicationNumber(
+//    	        req.getClientUniqueId()
+//    	    ).isPresent()) {
+//
+//    	    throw new RuntimeException(
+//    	        "Application already exists"
+//    	    );
+//    	}
     	
     	if (appointmentRepo.findByApplicationNumber(
     	        req.getClientUniqueId()
     	    ).isPresent()) {
 
-    	    throw new RuntimeException(
-    	        "Application already exists"
-    	    );
+    	    return TpaCaseRegistrationResponse.builder()
+    	            .ResponseStatus("Failure")
+    	            .ResponseMessage("Please enter a unique Client ID")
+    	            .ProposalNo(req.getClientUniqueId())
+    	            .TPA_Code(null)
+    	            .build();
     	}
 
         Patient patient = new Patient();
@@ -266,46 +309,198 @@ public class TpaCaseService {
 //        	DiagnosticCenter dc = diagnosticCenterRepo.findById(dcId)
 //        	        .orElseThrow(() -> new RuntimeException("DC not found"));
         
+//        String dcCode =
+//                req.getPackageSchedule()
+//                        .get(0)
+//                        .getLabId();
+//
+//        DiagnosticCenter dc =
+//                diagnosticCenterRepo.findByDcCode(dcCode)
+//                .orElseThrow(() ->
+//                        new RuntimeException(
+//                                "Diagnostic center not found"
+//                        )
+//                );
+//        
+//        String requestLabName =
+//                req.getPackageSchedule()
+//                        .get(0)
+//                        .getLabName();
+//
+//        if (requestLabName != null &&
+//            !requestLabName.trim().equalsIgnoreCase(dc.getName())) {
+//
+//            throw new RuntimeException(
+//                "Lab name does not match selected LabId"
+//            );
+//        }
+//        	
+//        	Integer visitType =
+//        		    req.getPackageSchedule().get(0).getVisitType();
+//
+//        		if (visitType == 1 &&
+//        		    !Boolean.TRUE.equals(dc.getIsHomeVisitAvailable())) {
+//
+//        		    throw new RuntimeException(
+//        		        "Selected diagnostic center does not support home visit"
+//        		    );
+//        		}
+//
+//        	appointment.setDiagnosticCenter(dc);
+//
+//        	appointment.setDiagnosticCenterName(dc.getName());
+        
+        Integer visitType =
+                req.getPackageSchedule()
+                        .get(0)
+                        .getVisitType();
+        if (visitType == null || (visitType != 0 && visitType != 1)) {
+            throw new RuntimeException(
+                "Invalid VisitType. Use 1 for Home Visit or 0 for Centre Visit"
+            );
+        }
+
         String dcCode =
                 req.getPackageSchedule()
                         .get(0)
                         .getLabId();
 
-        DiagnosticCenter dc =
-                diagnosticCenterRepo.findByDcCode(dcCode)
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Diagnostic center not found"
-                        )
-                );
-        
         String requestLabName =
                 req.getPackageSchedule()
                         .get(0)
                         .getLabName();
 
-        if (requestLabName != null &&
-            !requestLabName.trim().equalsIgnoreCase(dc.getName())) {
+        DiagnosticCenter dc = null;
 
-            throw new RuntimeException(
-                "Lab name does not match selected LabId"
-            );
-        }
+        /*
+         * HOME VISIT
+         * DC/Lab may not be available.
+         */
+        if (visitType == 1) {
         	
-        	Integer visitType =
-        		    req.getPackageSchedule().get(0).getVisitType();
+        	 String address =
+        	            req.getPackageSchedule()
+        	                    .get(0)
+        	                    .getApptAddress();
 
-        		if (visitType == 1 &&
-        		    !Boolean.TRUE.equals(dc.getIsHomeVisitAvailable())) {
+        	    String city =
+        	            req.getPackageSchedule()
+        	                    .get(0)
+        	                    .getApptCity();
 
-        		    throw new RuntimeException(
-        		        "Selected diagnostic center does not support home visit"
-        		    );
-        		}
+        	    String pincode =
+        	            req.getPackageSchedule()
+        	                    .get(0)
+        	                    .getApptPincode();
 
-        	appointment.setDiagnosticCenter(dc);
+        	    if (address == null || address.isBlank()) {
+        	        throw new RuntimeException(
+        	                "ApptAddress is required for Home Visit"
+        	        );
+        	    }
 
-        	appointment.setDiagnosticCenterName(dc.getName());
+        	    if (city == null || city.isBlank()) {
+        	        throw new RuntimeException(
+        	                "ApptCity is required for Home Visit"
+        	        );
+        	    }
+
+        	    if (pincode == null || pincode.isBlank()) {
+        	        throw new RuntimeException(
+        	                "ApptPincode is required for Home Visit"
+        	        );
+        	    }
+
+            // If DC is provided, validate it.
+            if (dcCode != null && !dcCode.isBlank()) {
+
+                dc = diagnosticCenterRepo.findByDcCode(dcCode)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Diagnostic center not found"
+                                )
+                        );
+
+                // Validate LabName only when DC is provided
+                if (requestLabName != null &&
+                        !requestLabName.isBlank() &&
+                        !requestLabName.trim()
+                                .equalsIgnoreCase(dc.getName())) {
+
+                    throw new RuntimeException(
+                            "Lab name does not match selected LabId"
+                    );
+                }
+
+                // If DC is provided for Home Visit,
+                // verify that it supports Home Visit.
+                if (!Boolean.TRUE.equals(
+                        dc.getIsHomeVisitAvailable())) {
+
+                    throw new RuntimeException(
+                            "Selected diagnostic center does not support home visit"
+                    );
+                }
+            }
+
+            // If dcCode is null/blank:
+            // allow Home Visit without Diagnostic Center.
+
+        } else {
+
+            /*
+             * CENTRE VISIT
+             * DC/Lab is mandatory.
+             */
+
+            if (dcCode == null || dcCode.isBlank()) {
+
+                throw new RuntimeException(
+                        "LabId is required for Centre Visit"
+                );
+            }
+
+            dc = diagnosticCenterRepo.findByDcCode(dcCode)
+                    .orElseThrow(() ->
+                            new RuntimeException(
+                                    "Diagnostic center not found"
+                            )
+                    );
+
+            if (requestLabName == null ||
+                    requestLabName.isBlank()) {
+
+                throw new RuntimeException(
+                        "LabName is required for Centre Visit"
+                );
+            }
+
+            if (!requestLabName.trim()
+                    .equalsIgnoreCase(dc.getName())) {
+
+                throw new RuntimeException(
+                        "Lab name does not match selected LabId"
+                );
+            }
+            
+            if (!Boolean.TRUE.equals(dc.getIsCentreVisitAvailable())) {
+                throw new RuntimeException(
+                    "Selected diagnostic center does not support centre visit"
+                );
+            }
+        }
+
+        /*
+         * Appointment DC information
+         *
+         * For Home Visit without DC:
+         * dc will be null.
+         */
+        appointment.setDiagnosticCenter(dc);
+
+        appointment.setDiagnosticCenterName(
+                dc != null ? dc.getName() : null
+        );
         
         appointment.setMahsRequestId(
         	    "MHS-" + System.currentTimeMillis()
@@ -372,44 +567,115 @@ public class TpaCaseService {
                 .build();
     }
     
+//    public TpaCaseRegistrationResponse reschedule(
+//            RescheduleRequest req
+//    ) {
+//    	
+//    	if (req.getApplicationNumber() == null ||
+//    	        req.getApplicationNumber().isBlank()) {
+//
+//    	    throw new RuntimeException(
+//    	        "Application Number is required"
+//    	    );
+//    	}
+//
+//    	if (req.getTpaCode() == null ||
+//    	        req.getTpaCode().isBlank()) {
+//
+//    	    throw new RuntimeException(
+//    	        "TPA Code is required"
+//    	    );
+//    	}
+//
+//    	Appointment a = appointmentRepo
+//    	        .findByApplicationNumberAndTpaCode(
+//    	                req.getApplicationNumber(),
+//    	                req.getTpaCode()
+//    	        )
+//    	        .orElseThrow(() ->
+//    	            new RuntimeException(
+//    	                "Case not found for Application Number: "
+//    	                + req.getApplicationNumber()
+//    	                + " and TPA Code: "
+//    	                + req.getTpaCode()
+//    	            )
+//    	        );
+//        
+//        
+//        
+//        if (req.getVisitDate() == null ||
+//        	    req.getVisitDate().isBlank()) {
+//        	
+//        	    throw new RuntimeException(
+//        	        "Visit date is required"
+//        	    );
+//        	}
+//
+//        a.setVisitDate(
+//                LocalDate.parse(req.getVisitDate())
+//        );
+//        
+//     // ✅ RESET MEDICAL FLOW
+//        a.setReportUploadDate(null);
+//
+//        a.setMedicalCompleteDate(null);
+//
+//        a.setHiStatus("PENDING");
+//
+//        a.setIsRescheduled(true);
+//
+//        a.setTpaStatus("RESCHEDULED");
+//        a.setVisitSlot(req.getVisitSlot());
+//
+//        appointmentRepo.save(a);
+//
+//        return TpaCaseRegistrationResponse.builder()
+//                .ResponseStatus("Success")
+//                .ResponseMessage("Case Rescheduled Successfully")
+//                .ProposalNo(req.getApplicationNumber())
+//                .TPA_Code(a.getTpaCode())
+//                .build();
+//    }
+    
     public TpaCaseRegistrationResponse reschedule(
-            RescheduleRequest req
-    ) {
+            RescheduleRequest req) {
+
+        if (req.getTpaCode() == null ||
+                req.getTpaCode().isBlank()) {
+            throw new RuntimeException("TPA Code is required");
+        }
+
+        if (req.getVisitDate() == null ||
+                req.getVisitDate().isBlank()) {
+            throw new RuntimeException("Visit date is required");
+        }
 
         Appointment a = appointmentRepo
-                .findByApplicationNumber(req.getApplicationNumber())
-                .orElseThrow(() -> new RuntimeException("Case not found"));
-        
-        if (req.getVisitDate() == null ||
-        	    req.getVisitDate().isBlank()) {
-        	
-        	    throw new RuntimeException(
-        	        "Visit date is required"
-        	    );
-        	}
+                .findByTpaCode(req.getTpaCode())
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Case not found for TPA Code: "
+                                        + req.getTpaCode()
+                        )
+                );
 
-        a.setVisitDate(
-                LocalDate.parse(req.getVisitDate())
-        );
-        
-     // ✅ RESET MEDICAL FLOW
+        a.setVisitDate(LocalDate.parse(req.getVisitDate()));
+        a.setVisitSlot(req.getVisitSlot());
+
+        // Reset medical flow
         a.setReportUploadDate(null);
-
         a.setMedicalCompleteDate(null);
-
         a.setHiStatus("PENDING");
 
         a.setIsRescheduled(true);
-
         a.setTpaStatus("RESCHEDULED");
-        a.setVisitSlot(req.getVisitSlot());
 
         appointmentRepo.save(a);
 
         return TpaCaseRegistrationResponse.builder()
                 .ResponseStatus("Success")
                 .ResponseMessage("Case Rescheduled Successfully")
-                .ProposalNo(req.getApplicationNumber())
+                .ProposalNo(a.getApplicationNumber())
                 .TPA_Code(a.getTpaCode())
                 .build();
     }

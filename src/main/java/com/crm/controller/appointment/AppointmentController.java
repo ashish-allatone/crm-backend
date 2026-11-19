@@ -217,5 +217,34 @@ public class AppointmentController {
 	                    )
 	                    .build()
 	    );
+	    
+	    
+	}
+	
+	@GetMapping("/invoice-eligible")
+	@PreAuthorize("@permissionService.hasPermission(authentication, 'Invoice', 'ADD')")
+	public ResponseEntity<ApiResponse<Page<AppointmentListResponse>>>
+	getInvoiceEligibleAppointments(
+	        @RequestParam(defaultValue = "0") int page,
+	        @RequestParam(defaultValue = "10") int size,
+	        @RequestParam(required = false) String search,
+	        @RequestParam(required = false) Long organizationId,
+	        Authentication authentication) {
+
+	    return ResponseEntity.ok(
+	            ApiResponse.<Page<AppointmentListResponse>>builder()
+	                    .success(true)
+	                    .message("Invoice eligible appointments fetched")
+	                    .data(
+	                            service.getInvoiceEligibleAppointments(
+	                                    page,
+	                                    size,
+	                                    search,
+	                                    organizationId,
+	                                    authentication
+	                            )
+	                    )
+	                    .build()
+	    );
 	}
 }

@@ -31,6 +31,8 @@ public class DcItemResponse {
     private String PrimaryAddress;
 
     private Boolean IsHomeVisitAvailable;
+    
+    private Boolean IsCentreVisitAvailable;
 
     private Boolean IsPaidHomeVisit;
 

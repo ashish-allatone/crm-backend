@@ -18,6 +18,7 @@ import com.crm.entity.DiagnosticCenter;
 import com.crm.entity.Organization;
 import com.crm.entity.PackagePrice;
 import com.crm.entity.Patient;
+import com.crm.entity.TestReport;
 import com.crm.entity.User;
 import com.crm.enums.AppointmentOutcome;
 import com.crm.exception.ResourceNotFoundException;
@@ -92,9 +93,11 @@ public class AppointmentServiceImpl implements AppointmentService {
         a.setDiagnosticCenter(dc);
 
         a.setVisitDate(LocalDate.parse(req.getVisitDate()));
-        a.setVisitTime(req.getVisitSlot() != null
-        	    ? LocalTime.parse(req.getVisitSlot())
-        	    	    : null);
+        a.setVisitTime(
+        	    req.getVisitSlot() != null && !req.getVisitSlot().isBlank()
+        	        ? LocalTime.parse(req.getVisitSlot())
+        	        : null
+        	);
 
         a.setStatus("BOOKED");
         
@@ -104,11 +107,66 @@ public class AppointmentServiceImpl implements AppointmentService {
         
         // New fields as of case register api
         
-        a.setVisitType(req.getVisitType());
+//        a.setVisitType(req.getVisitType());
+        
+        String visitType = req.getVisitType();
+
+        if (visitType == null || visitType.isBlank()) {
+            throw new RuntimeException("Visit type is required");
+        }
+
+        visitType = visitType.trim().toUpperCase();
+
+        if (!"HOME_VISIT".equals(visitType)
+                && !"CENTER_VISIT".equals(visitType)) {
+            throw new RuntimeException(
+                    "Invalid visit type. Use HOME_VISIT or CENTER_VISIT"
+            );
+        }
+
+        // Home Visit validation
+        if ("HOME_VISIT".equals(visitType)) {
+
+            if (dc != null
+                    && !Boolean.TRUE.equals(dc.getIsHomeVisitAvailable())) {
+                throw new RuntimeException(
+                        "Selected diagnostic center does not support home visit"
+                );
+            }
+        }
+
+        // Centre Visit validation
+        if ("CENTER_VISIT".equals(visitType)) {
+
+            if (dc == null) {
+                throw new RuntimeException(
+                        "Diagnostic center is required for Centre Visit"
+                );
+            }
+
+            if (!Boolean.TRUE.equals(dc.getIsCentreVisitAvailable())) {
+                throw new RuntimeException(
+                        "Selected diagnostic center does not support centre visit"
+                );
+            }
+        }
+
+        // Save validated visit type
+        a.setVisitType(visitType);
 
         a.setVisitSlot(req.getVisitSlot());
 
-        a.setMedicalAddress(req.getMedicalAddress());
+//        a.setMedicalAddress(req.getMedicalAddress());
+        if ("CENTER_VISIT".equals(visitType)) {
+            a.setMedicalAddress(
+                dc.getPrimaryAddress() != null
+                        && !dc.getPrimaryAddress().isBlank()
+                        ? dc.getPrimaryAddress()
+                        : dc.getDcNameWithLocation()
+            );
+        } else {
+            a.setMedicalAddress(null);
+        }
 
         a.setDiagnosticCenterName(
                 dc != null
@@ -199,36 +257,108 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         // ================= UPDATE DB =================
 
+//        existing.setPatient(patient);
+//        existing.setOrganization(org);
+////        existing.setServiceProvider(sp);
+//        existing.setDiagnosticCenter(dc);
+//        
+//        existing.setVisitType(req.getVisitType());
+//
+//        existing.setVisitTime(
+//        	    req.getVisitSlot() != null
+//        	        ? LocalTime.parse(req.getVisitSlot())
+//        	        : null
+//        	);
+//
+//        existing.setMedicalAddress(req.getMedicalAddress());
+//
+//        existing.setDiagnosticCenterName(
+//                dc != null ? dc.getName() : null
+//        );
+//
+//
+//        existing.setVisitDate(LocalDate.parse(req.getVisitDate()));
+//        existing.setVisitTime(
+//        	    req.getVisitTime() != null
+//        	        ? LocalTime.parse(req.getVisitTime())
+//        	        : null
+//        	);
+//        
+//        Appointment updated = repo.save(existing);
+        String visitType = req.getVisitType();
+
+        if (visitType == null || visitType.isBlank()) {
+            throw new RuntimeException("Visit type is required");
+        }
+
+        visitType = visitType.trim().toUpperCase();
+
+        if (!"HOME_VISIT".equals(visitType)
+                && !"CENTER_VISIT".equals(visitType)) {
+            throw new RuntimeException(
+                    "Invalid visit type. Use HOME_VISIT or CENTER_VISIT"
+            );
+        }
+
+        // Validate selected visit type against DC availability
+        if ("CENTER_VISIT".equals(visitType)) {
+
+            if (dc == null) {
+                throw new RuntimeException(
+                        "Diagnostic center is required for Centre Visit"
+                );
+            }
+
+            if (!Boolean.TRUE.equals(dc.getIsCentreVisitAvailable())) {
+                throw new RuntimeException(
+                        "Selected diagnostic center does not support centre visit"
+                );
+            }
+
+        } else if (dc != null
+                && !Boolean.TRUE.equals(dc.getIsHomeVisitAvailable())) {
+
+            throw new RuntimeException(
+                    "Selected diagnostic center does not support home visit"
+            );
+        }
+
         existing.setPatient(patient);
         existing.setOrganization(org);
-//        existing.setServiceProvider(sp);
         existing.setDiagnosticCenter(dc);
-        
-        existing.setVisitType(req.getVisitType());
 
-        existing.setVisitTime(
-        	    req.getVisitSlot() != null
-        	        ? LocalTime.parse(req.getVisitSlot())
-        	        : null
-        	);
+        existing.setVisitType(visitType);
 
-        existing.setMedicalAddress(req.getMedicalAddress());
+        if ("CENTER_VISIT".equals(visitType)) {
+            existing.setMedicalAddress(
+                dc.getPrimaryAddress() != null
+                        && !dc.getPrimaryAddress().isBlank()
+                        ? dc.getPrimaryAddress()
+                        : dc.getDcNameWithLocation()
+            );
+        } else {
+            existing.setMedicalAddress(null);
+        }
 
         existing.setDiagnosticCenterName(
-                dc != null ? dc.getName() : null
+                dc != null ? dc.getDcNameWithLocation() : null
         );
 
-
         existing.setVisitDate(LocalDate.parse(req.getVisitDate()));
+
         existing.setVisitTime(
-        	    req.getVisitTime() != null
-        	        ? LocalTime.parse(req.getVisitTime())
-        	        : null
-        	);
-        
+                req.getVisitSlot() != null && !req.getVisitSlot().isBlank()
+                        ? LocalTime.parse(req.getVisitSlot())
+                        : null
+        );
+
+        existing.setVisitSlot(req.getVisitSlot());
+
         Appointment updated = repo.save(existing);
 
         return AppointmentMapper.toResponse(updated);
+
+        
     }
     @Override
     public Page<AppointmentListResponse> getAppointments(int page, int size, String search, String type,Long organizationId, Authentication authentication) {
@@ -696,6 +826,219 @@ public class AppointmentServiceImpl implements AppointmentService {
             return res;
         });
     }
+    
+//    @Override
+//    public Page<AppointmentListResponse> getInvoiceEligibleAppointments(
+//            int page,
+//            int size,
+//            String search,
+//            Long organizationId,
+//            Authentication authentication) {
+//
+//        Pageable pageable = PageRequest.of(page, size);
+//
+//        User user = accessService.getLoggedInUser(authentication);
+//
+//        boolean isAdmin = user.getRoles()
+//                .stream()
+//                .anyMatch(role ->
+//                        role.getName().equalsIgnoreCase("Admin")
+//                );
+//
+//        Long targetOrganizationId;
+//
+//        if (isAdmin) {
+//
+//            if (organizationId == null) {
+//                throw new RuntimeException(
+//                        "Organization is required"
+//                );
+//            }
+//
+//            targetOrganizationId = organizationId;
+//
+//        } else {
+//
+//            accessService.validateOrganization(user);
+//
+//            targetOrganizationId =
+//                    user.getOrganization().getId();
+//
+//            // Normal user cannot request another organization
+//            if (organizationId != null
+//                    && !targetOrganizationId.equals(organizationId)) {
+//
+//                throw new RuntimeException(
+//                        "You are not allowed to access another organization's invoices."
+//                );
+//            }
+//        }
+//
+//        Page<Appointment> appointmentPage =
+//                repo.findInvoiceEligibleAppointments(
+//                        targetOrganizationId,
+//                        AppointmentOutcome.DONE,
+//                        pageable
+//                );
+//
+//        return appointmentPage.map(a -> {
+//
+//            AppointmentListResponse res =
+//                    AppointmentMapper.toListResponse(a);
+//
+//            // Package price
+//            List<PackagePrice> prices =
+//                    packagePriceRepo.findByPatientId(
+//                            a.getPatient().getId()
+//                    );
+//
+//            double total =
+//                    prices.stream()
+//                            .mapToDouble(p -> {
+//
+//                                double price =
+//                                        p.getPrice() != null
+//                                                ? p.getPrice()
+//                                                : 0;
+//
+//                                double rate =
+//                                        p.getCurrency() != null
+//                                                ? p.getCurrency().getRateToInr()
+//                                                : 1;
+//
+//                                return price * rate;
+//                            })
+//                            .sum();
+//
+//            res.setPackageAmount(total);
+//
+//            return res;
+//        });
+//    }
+    
+    
+//    
+    @Override
+    public Page<AppointmentListResponse> getInvoiceEligibleAppointments(
+            int page,
+            int size,
+            String search,
+            Long organizationId,
+            Authentication authentication) {
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        User user = accessService.getLoggedInUser(authentication);
+
+        boolean isAdmin = user.getRoles()
+                .stream()
+                .anyMatch(role ->
+                        role.getName().equalsIgnoreCase("Admin")
+                );
+
+        Long targetOrganizationId;
+
+        if (isAdmin) {
+
+            if (organizationId == null) {
+                throw new RuntimeException(
+                        "Organization is required"
+                );
+            }
+
+            targetOrganizationId = organizationId;
+
+        } else {
+
+            accessService.validateOrganization(user);
+
+            targetOrganizationId =
+                    user.getOrganization().getId();
+
+            // Normal user cannot request another organization
+            if (organizationId != null
+                    && !targetOrganizationId.equals(organizationId)) {
+
+                throw new RuntimeException(
+                        "You are not allowed to access another organization's invoices."
+                );
+            }
+        }
+
+        Page<Appointment> appointmentPage =
+                repo.findInvoiceEligibleAppointments(
+                        targetOrganizationId,
+                        AppointmentOutcome.DONE,
+                        pageable
+                );
+
+        return appointmentPage.map(a -> {
+
+            AppointmentListResponse res =
+                    AppointmentMapper.toListResponse(a);
+
+            // =====================================================
+            // QC APPROVED REPORT DETAILS
+            // =====================================================
+
+            List<TestReport> reports =
+                    testReportRepository.findByAppointmentId(a.getId());
+
+            TestReport approvedReport = reports.stream()
+                    .filter(report ->
+                            "APPROVED".equalsIgnoreCase(
+                                    report.getQcStatus()
+                            )
+                    )
+                    .findFirst()
+                    .orElse(null);
+
+            if (approvedReport != null) {
+
+                res.setQcStatus(
+                        approvedReport.getQcStatus()
+                );
+
+                if (approvedReport.getQcApprovedDate() != null) {
+                    res.setQcApprovedDate(
+                            approvedReport.getQcApprovedDate().toString()
+                    );
+                }
+            }
+
+            // =====================================================
+            // PACKAGE PRICE
+            // =====================================================
+
+            List<PackagePrice> prices =
+                    packagePriceRepo.findByPatientId(
+                            a.getPatient().getId()
+                    );
+
+            double total =
+                    prices.stream()
+                            .mapToDouble(p -> {
+
+                                double price =
+                                        p.getPrice() != null
+                                                ? p.getPrice()
+                                                : 0;
+
+                                double rate =
+                                        p.getCurrency() != null
+                                                ? p.getCurrency().getRateToInr()
+                                                : 1;
+
+                                return price * rate;
+                            })
+                            .sum();
+
+            res.setPackageAmount(total);
+
+            return res;
+        });
+    }
+    
     
     @Override
     public AppointmentResponse getById(Long id) {

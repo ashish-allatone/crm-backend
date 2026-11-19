@@ -104,6 +104,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     Optional<Appointment> findByApplicationNumber(
             String applicationNumber
     );
+    
+    Optional<Appointment> findByTpaCode(String tpaCode);
+    
+    Optional<Appointment> findByApplicationNumberAndTpaCode(
+            String applicationNumber,
+            String tpaCode
+    );
+    
     Page<Appointment> findByOrganizationId(Long organizationId, Pageable pageable);
     
     boolean existsByPatientId(Long patientId);
@@ -280,6 +288,24 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 		        @Param("lmNumber") String lmNumber,
 		        Pageable pageable
 		);
+ 
+ @Query("""
+		    SELECT DISTINCT a
+		    FROM Appointment a
+		    JOIN TestReport tr ON tr.appointment.id = a.id
+		    WHERE a.organization.id = :organizationId
+		      AND a.appointmentOutcome = :outcome
+		      AND UPPER(tr.qcStatus) = 'APPROVED'
+		""")
+		Page<Appointment> findInvoiceEligibleAppointments(
+		        @Param("organizationId") Long organizationId,
+		        @Param("outcome") AppointmentOutcome outcome,
+		        Pageable pageable
+		);
+ 
+ 
+ 
+ 
  
  
 }

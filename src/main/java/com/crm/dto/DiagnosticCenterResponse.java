@@ -32,6 +32,8 @@ public class DiagnosticCenterResponse {
     private String longitude;
 
     private Boolean isHomeVisitAvailable;
+    
+    private Boolean isCentreVisitAvailable;
 
     private Boolean isPaidHomeVisit;
 }
